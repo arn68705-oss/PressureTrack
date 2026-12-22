@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Private, on-device blood pressure journal.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>PressureTrack</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--line:#293950;--text:#edf4ff;--muted:#9eb0c8;--accent:#55c6d8;--good:#53c99a;--warn:#f0bd62;--danger:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101c30 0%,var(--bg) 55%);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+header{padding:24px 18px 12px;max-width:900px;margin:auto}h1{margin:0;font-size:1.65rem;letter-spacing:.2px}header p{color:var(--muted);margin:5px 0 0;font-size:.92rem}
+main{max-width:900px;margin:auto;padding:8px 16px 40px;display:grid;gap:15px}
+.card{background:rgba(19,30,48,.96);border:1px solid var(--line);border-radius:18px;padding:17px;box-shadow:0 12px 32px #0003}
+.card h2{font-size:1.08rem;margin:0 0 13px}.muted{color:var(--muted)}.small{font-size:.82rem}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.metric{background:var(--panel2);border-radius:13px;padding:12px 10px;min-width:0}.metric .label{font-size:.76rem;color:var(--muted)}.metric strong{display:block;font-size:1.55rem;margin-top:3px;overflow-wrap:anywhere}.unit{font-size:.72rem;color:var(--muted)}
+.status{margin-top:12px;padding:11px 12px;border-radius:12px;background:#25354a;color:#dce9f7;font-size:.9rem}.status.good{border-left:4px solid var(--good)}.status.warn{border-left:4px solid var(--warn)}.status.danger{border-left:4px solid var(--danger)}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:grid;gap:6px;color:var(--muted);font-size:.84rem}input,textarea,select{width:100%;background:#0d1727;border:1px solid #344761;border-radius:10px;padding:12px;color:var(--text);font:inherit;min-width:0}textarea{min-height:72px;resize:vertical}.wide{grid-column:1/-1}
+button,.filebtn{border:0;border-radius:11px;padding:11px 14px;background:var(--accent);color:#07151c;font-weight:700;font-size:.9rem;cursor:pointer}.secondary{background:#263951;color:var(--text);border:1px solid #3a506b}.dangerbtn{background:#4b2932;color:#ffdce0;border:1px solid #75404b}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chartwrap{height:230px;position:relative}canvas{width:100%;height:100%}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.88rem;white-space:nowrap}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}.empty{padding:20px;text-align:center;color:var(--muted)}
+.entry-actions button{padding:6px 9px;font-size:.78rem}
+.notice{border:1px solid #66522f;background:#2c261b;color:#f5dfb4;padding:12px;border-radius:12px;font-size:.84rem;line-height:1.45}
+footer{max-width:900px;margin:auto;padding:0 18px 28px;color:var(--muted);font-size:.78rem;line-height:1.5}
+@media(max-width:520px){.metrics{gap:7px}.metric{padding:10px 8px}.metric strong{font-size:1.28rem}form{grid-template-columns:1fr}.wide{grid-column:auto}header{padding-top:18px}}
+</style>
+</head>
+<body>
+<header><h1>◈ PressureTrack</h1><p>Your private blood pressure journal · Stored on this device</p></header>
+<main>
+<section class="card">
+<h2>Latest reading</h2>
+<div class="metrics">
+ <div class="metric"><span class="label">Systolic</span><strong id="latestSys">—</strong><span class="unit">mmHg</span></div>
+ <div class="metric"><span class="label">Diastolic</span><strong id="latestDia">—</strong><span class="unit">mmHg</span></div>
+ <div class="metric"><span class="label">Pulse</span><strong id="latestPulse">—</strong><span class="unit">bpm</span></div>
+</div>
+<div id="latestWhen" class="muted small" style="margin-top:10px">No readings recorded yet.</div>
+<div id="readingStatus" class="status">Add a reading to begin tracking.</div>
+</section>
+
+<section class="card">
+<h2>Add a reading</h2>
+<form id="readingForm">
+<label>Systolic (top number), mmHg<input id="sys" type="number" min="50" max="300" inputmode="numeric" placeholder="e.g. 145" required></label>
+<label>Diastolic (bottom number), mmHg<input id="dia" type="number" min="30" max="200" inputmode="numeric" placeholder="e.g. 85" required></label>
+<label>Pulse, beats/minute<input id="pulse" type="number" min="25" max="250" inputmode="numeric" placeholder="e.g. 72"></label>
+<label>Date and time<input id="takenAt" type="datetime-local" required></label>
+<label class="wide">Notes (optional)<textarea id="notes" placeholder="Medication timing, how you felt, or anything worth noting…"></textarea></label>
+<div class="wide"><button type="submit">Save reading</button></div>
+</form>
+</section>
+
+<section class="card">
+<h2>Trend</h2>
+<div class="metrics" style="margin-bottom:12px">
+ <div class="metric"><span class="label">Average systolic</span><strong id="avgSys">—</strong><span class="unit">mmHg</span></div>
+ <div class="metric"><span class="label">Average diastolic</span><strong id="avgDia">—</strong><span class="unit">mmHg</span></div>
+ <div class="metric"><span class="label">Readings logged</span><strong id="count">0</strong><span class="unit">total</span></div>
+</div>
+<div class="chartwrap"><canvas id="chart" aria-label="Blood pressure trend chart"></canvas></div>
+<p class="muted small">Showing your 30 most recent readings, oldest to newest.</p>
+</section>
+
+<section class="card">
+<h2>Reading history</h2>
+<div class="tablewrap"><table><thead><tr><th>Date / time</th><th>BP (mmHg)</th><th>Pulse</th><th>Notes</th><th></th></tr></thead><tbody id="history"></tbody></table></div>
+<div id="empty" class="empty">Your saved readings will appear here.</div>
+<div class="actions">
+<button class="secondary" id="exportCsv">Export CSV</button>
+<button class="secondary" id="backupJson">Back up data</button>
+<label class="filebtn" style="display:inline-flex;align-items:center;cursor:pointer">Restore backup<input id="restoreJson" type="file" accept="application/json" hidden></label>
+<button class="secondary" onclick="window.print()">Print report</button>
+</div>
+</section>
+
+<div class="notice"><strong>Health reminder:</strong> PressureTrack stores and displays measurements; it does not diagnose, treat, or replace medical advice. For a very high reading (systolic over 180 and/or diastolic over 120), wait at least 1 minute and measure again. If it remains that high, contact a healthcare professional promptly. If you also have chest pain, shortness of breath, weakness, numbness, vision changes, or difficulty speaking, call emergency services. Do not delay urgent care to enter a reading.</div>
+</main>
+<footer>Privacy: readings are saved in this browser on this device using local storage. They are not sent to a server by this app. Clearing browser/site data can erase them, so export a backup periodically. If you use browser private/incognito mode, data may not persist.</footer>
+<script>
+const KEY='pressuretrack.readings.v1';
+let readings=[];
+try{readings=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(readings))readings=[];}catch(e){readings=[];}
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+function localDateValue(d=new Date()){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+$('takenAt').value=localDateValue();
+function save(){localStorage.setItem(KEY,JSON.stringify(readings));render();}
+function sorted(){return [...readings].sort((a,b)=>new Date(a.takenAt)-new Date(b.takenAt));}
+function category(s,d){
+ if(s>180||d>120)return ['danger','Very high reading: repeat after at least 1 minute. If still this high, contact a healthcare professional promptly. Emergency symptoms require emergency services.'];
+ if(s>=140||d>=90)return ['danger','High blood pressure range (Stage 2 category). Discuss repeated readings with your healthcare professional.'];
+ if(s>=130||d>=80)return ['warn','High blood pressure range (Stage 1 category). Review your pattern with your healthcare professional.'];
+ if(s>=120&&d<80)return ['warn','Elevated blood pressure category. Keep tracking and discuss your readings at your next appointment.'];
+ if(s<90||d<60)return ['warn','Below 90/60. Some people naturally run low; discuss this reading if you have symptoms or concerns.'];
+ return ['good','Within the usual adult reference range. One reading alone does not establish your overall blood pressure.'];
+}
+function fmtDate(v){const d=new Date(v);return isNaN(d)?v:d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});}
+function render(){
+ const list=sorted(), latest=list[list.length-1];
+ if(latest){$('latestSys').textContent=latest.sys;$('latestDia').textContent=latest.dia;$('latestPulse').textContent=latest.pulse??'—';$('latestWhen').textContent='Recorded '+fmtDate(latest.takenAt);const [c,msg]=category(+latest.sys,+latest.dia);$('readingStatus').className='status '+c;$('readingStatus').textContent=msg;}
+ else{$('latestSys').textContent=$('latestDia').textContent=$('latestPulse').textContent='—';$('latestWhen').textContent='No readings recorded yet.';$('readingStatus').className='status';$('readingStatus').textContent='Add a reading to begin tracking.';}
+ $('count').textContent=list.length;
+ $('avgSys').textContent=list.length?Math.round(list.reduce((a,x)=>a+ +x.sys,0)/list.length):'—';
+ $('avgDia').textContent=list.length?Math.round(list.reduce((a,x)=>a+ +x.dia,0)/list.length):'—';
+ $('history').innerHTML='';
+ [...list].reverse().forEach(r=>{const tr=document.createElement('tr');[fmtDate(r.takenAt),`${r.sys}/${r.dia}`,r.pulse??'—',r.notes||''].forEach(t=>{const td=document.createElement('td');td.textContent=t;tr.appendChild(td);});const td=document.createElement('td');td.className='entry-actions';const b=document.createElement('button');b.className='dangerbtn';b.textContent='Delete';b.onclick=()=>{if(confirm('Delete this reading?')){readings=readings.filter(x=>x.id!==r.id);save();}};td.appendChild(b);tr.appendChild(td);$('history').appendChild(tr);});
+ $('empty').style.display=list.length?'none':'block';drawChart(list.slice(-30));
+}
+function drawChart(list){
+ const c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,ratio=window.devicePixelRatio||1;c.width=w*ratio;c.height=h*ratio;ctx.scale(ratio,ratio);ctx.clearRect(0,0,w,h);
+ if(!list.length){ctx.fillStyle='#9eb0c8';ctx.font='13px system-ui';ctx.textAlign='center';ctx.fillText('Your trend will appear after you add readings.',w/2,h/2);return;}
+ const vals=list.flatMap(x=>[+x.sys,+x.dia]),min=Math.min(40,Math.floor((Math.min(...vals)-10)/10)*10),max=Math.max(160,Math.ceil((Math.max(...vals)+10)/10)*10);
+ const L=34,R=10,T=12,B=28,pw=w-L-R,ph=h-T-B;
+ ctx.font='10px system-ui';ctx.textAlign='right';ctx.fillStyle='#9eb0c8';
+ for(let v=Math.ceil(min/20)*20;v<=max;v+=20){let y=T+(max-v)/(max-min)*ph;ctx.strokeStyle='#293950';ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillText(v,L-6,y+3);}
+ const series=[{key:'sys',color:'#55c6d8'},{key:'dia',color:'#a78bfa'}];
+ series.forEach(s=>{ctx.strokeStyle=s.color;ctx.lineWidth=2.5;ctx.beginPath();list.forEach((r,i)=>{const x=L+(list.length===1?pw/2:i/(list.length-1)*pw),y=T+(max-r[s.key])/(max-min)*ph;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();list.forEach((r,i)=>{const x=L+(list.length===1?pw/2:i/(list.length-1)*pw),y=T+(max-r[s.key])/(max-min)*ph;ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();});});
+ ctx.textAlign='left';ctx.fillStyle='#55c6d8';ctx.fillText('— Systolic',L,h-5);ctx.fillStyle='#a78bfa';ctx.fillText('— Diastolic',L+88,h-5);
+}
+$('readingForm').addEventListener('submit',e=>{e.preventDefault();const sys=+$('sys').value,dia=+$('dia').value,pulse=$('pulse').value?+$('pulse').value:null,takenAt=$('takenAt').value;
+ if(sys<50||sys>300||dia<30||dia>200|| (pulse!==null&&(pulse<25||pulse>250))){alert('Please check the values entered.');return;}
+ if(!takenAt){alert('Please enter the date and time.');return;}
+ readings.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),sys,dia,pulse,takenAt,notes:$('notes').value.trim()});save();$('readingForm').reset();$('takenAt').value=localDateValue();$('sys').focus();
+});
+function download(name,content,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$('exportCsv').onclick=()=>{const rows=[['Date/time','Systolic mmHg','Diastolic mmHg','Pulse bpm','Notes'],...sorted().map(r=>[r.takenAt,r.sys,r.dia,r.pulse??'',r.notes||''])];const csv=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');download('PressureTrack-readings.csv',csv,'text/csv');};
+$('backupJson').onclick=()=>download('PressureTrack-backup.json',JSON.stringify({app:'PressureTrack',version:1,readings},null,2),'application/json');
+$('restoreJson').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text()),incoming=Array.isArray(data)?data:data.readings;if(!Array.isArray(incoming)||incoming.some(r=>!r||!Number.isFinite(+r.sys)||!Number.isFinite(+r.dia)||!r.takenAt))throw Error();if(confirm(`Import ${incoming.length} readings? Existing readings will be kept; duplicates by ID will be skipped.`)){const ids=new Set(readings.map(r=>r.id));incoming.forEach((r,i)=>{if(!ids.has(r.id)){readings.push({...r,id:r.id||'import-'+Date.now()+'-'+i});}});save();alert('Backup imported.');}}catch(err){alert('That file does not look like a valid PressureTrack backup.');}e.target.value='';};
+window.addEventListener('resize',()=>drawChart(sorted().slice(-30)));
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>
