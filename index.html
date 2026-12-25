@@ -4,7 +4,7 @@
 <title>PressureTrack</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--p:#131e30;--p2:#1a2940;--line:#293950;--t:#edf4ff;--m:#9eb0c8;--a:#55c6d8;--good:#53c99a;--warn:#f0bd62;--bad:#ff7777}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101c30,var(--bg) 60%);color:var(--t);font:16px system-ui,sans-serif}header,main,footer{max-width:950px;margin:auto}header{padding:22px 18px 10px}h1{margin:0}header p,small,.muted{color:var(--m)}main{padding:8px 15px 35px;display:grid;gap:14px}.card{background:var(--p);border:1px solid var(--line);border-radius:17px;padding:16px}.card h2{font-size:1.08rem;margin:0 0 12px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric{background:var(--p2);border-radius:12px;padding:10px}.metric span{display:block;color:var(--m);font-size:.76rem}.metric strong{font-size:1.4rem}form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:grid;gap:5px;color:var(--m);font-size:.84rem}input,textarea,select{width:100%;background:#0d1727;border:1px solid #344761;border-radius:10px;padding:11px;color:var(--t);font:inherit}.wide{grid-column:1/-1}button,.filebtn{background:var(--a);color:#07151c;border:0;border-radius:10px;padding:10px 13px;font-weight:700;cursor:pointer}.secondary{background:#263951;color:var(--t);border:1px solid #3a506b}.del{background:#4b2932;color:#ffdce0}.status{margin-top:10px;padding:11px;border-radius:10px;background:#25354a;font-size:.9rem}.good{border-left:4px solid var(--good)}.warn{border-left:4px solid var(--warn)}.bad{border-left:4px solid var(--bad)}.chart{height:220px}.chart canvas{width:100%;height:100%}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.84rem;white-space:nowrap}td,th{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{color:var(--m)}.empty{text-align:center;color:var(--m);padding:16px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.note{background:#2c261b;border:1px solid #66522f;color:#f5dfb4;border-radius:11px;padding:12px;font-size:.84rem;line-height:1.45}footer{padding:0 18px 25px;color:var(--m);font-size:.78rem;line-height:1.5}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101c30,var(--bg) 60%);color:var(--t);font:16px system-ui,sans-serif}header,main,footer{max-width:950px;margin:auto}header{padding:22px 18px 10px}h1{margin:0}header p,small,.muted{color:var(--m)}.version{display:inline-block;margin-left:9px;padding:4px 8px;border:1px solid #55c6d8;border-radius:8px;color:#9be8f2;font-size:.72rem;vertical-align:middle;letter-spacing:.04em}main{padding:8px 15px 35px;display:grid;gap:14px}.card{background:var(--p);border:1px solid var(--line);border-radius:17px;padding:16px}.card h2{font-size:1.08rem;margin:0 0 12px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric{background:var(--p2);border-radius:12px;padding:10px}.metric span{display:block;color:var(--m);font-size:.76rem}.metric strong{font-size:1.4rem}form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:grid;gap:5px;color:var(--m);font-size:.84rem}input,textarea,select{width:100%;background:#0d1727;border:1px solid #344761;border-radius:10px;padding:11px;color:var(--t);font:inherit}.wide{grid-column:1/-1}button,.filebtn{background:var(--a);color:#07151c;border:0;border-radius:10px;padding:10px 13px;font-weight:700;cursor:pointer}.secondary{background:#263951;color:var(--t);border:1px solid #3a506b}.del{background:#4b2932;color:#ffdce0}.status{margin-top:10px;padding:11px;border-radius:10px;background:#25354a;font-size:.9rem}.good{border-left:4px solid var(--good)}.warn{border-left:4px solid var(--warn)}.bad{border-left:4px solid var(--bad)}.chart{height:220px}.chart canvas{width:100%;height:100%}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.84rem;white-space:nowrap}td,th{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{color:var(--m)}.empty{text-align:center;color:var(--m);padding:16px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.note{background:#2c261b;border:1px solid #66522f;color:#f5dfb4;border-radius:11px;padding:12px;font-size:.84rem;line-height:1.45}footer{padding:0 18px 25px;color:var(--m);font-size:.78rem;line-height:1.5}
 @media(max-width:520px){form{grid-template-columns:1fr}.wide{grid-column:auto}.metric strong{font-size:1.2rem}}
 @media print{body{background:white;color:#111}.card{background:white;color:#111;box-shadow:none}.metric{background:#eee;color:#111}button,.filebtn{display:none!important}.muted,small,th{color:#444}}
 
@@ -21,7 +21,7 @@
 .rangeChart{height:220px}.rangeChart canvas{width:100%;height:100%;display:block;touch-action:pan-y}
 @media(max-width:520px){.rangeChart{height:205px}.legend{gap:8px}}
 </style></head><body>
-<header><h1>◈ PressureTrack</h1><p>Private blood pressure & medication journal · Stored on this device</p></header>
+<header><h1>◈ PressureTrack <span class="version">V4.2</span></h1><p>Private blood pressure & medication journal · Stored on this device</p></header>
 <main>
 <section class="card"><h2>Latest reading</h2><div class="metrics">
 <div class="metric"><span>Systolic</span><strong id="ls">—</strong><span>mmHg</span></div><div class="metric"><span>Diastolic</span><strong id="ld">—</strong><span>mmHg</span></div><div class="metric"><span>Pulse</span><strong id="lp">—</strong><span>bpm</span></div></div><p class="muted" id="when">No readings yet.</p><div id="status" class="status">Add a reading to begin.</div></section>
@@ -57,7 +57,7 @@
 <section class="card"><h2>Reading history</h2><div class="tablewrap"><table><thead><tr><th>Date/time</th><th>Period</th><th>BP</th><th>Pulse</th><th>Notes</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><div id="empty" class="empty">No readings yet.</div>
 <div class="actions"><button class="secondary" id="csv">Export readings CSV</button><button class="secondary" id="backup">Back up all data</button><label class="filebtn">Restore backup<input id="restore" type="file" accept="application/json" hidden></label><button class="secondary" onclick="print()">Print / Save doctor report as PDF</button></div></section>
 <div class="note"><b>Important:</b> PressureTrack is a record-keeping tool, not a diagnosis or treatment tool. If a reading is higher than 180 systolic and/or 120 diastolic, wait at least 1 minute and measure again. If it remains that high, contact a healthcare professional promptly. If accompanied by chest pain, shortness of breath, weakness, numbness, vision changes, or difficulty speaking, call emergency services.</div>
-</main><footer>Readings and medication entries are stored locally in this browser and are not sent to a server by this app. Clearing browser/site data can erase them; make regular backups. This update keeps the original reading storage key to preserve your existing history.</footer>
+</main><footer>PressureTrack V4.2 · Readings and medication entries are stored locally in this browser and are not sent to a server by this app. Clearing browser/site data can erase them; make regular backups. This update preserves the original reading and medication storage keys.</footer>
 <script>
 const BPKEY='pressuretrack.readings.v1',MEDKEY='pressuretrack.medications.v1';let bp=[],meds=[];
 try{bp=JSON.parse(localStorage.getItem(BPKEY)||'[]');if(!Array.isArray(bp))bp=[]}catch(e){bp=[]}
@@ -140,41 +140,38 @@ $('bpform').onsubmit=e=>{e.preventDefault();let sys=+$('sys').value,dia=+$('dia'
 // language data are fetched; the selected photograph is never uploaded.
 let ocrWorker=null,ocrScriptPromise=null;
 function scanMessage(message,kind=''){$('scanStatus').hidden=false;$('scanStatus').className='status '+kind;$('scanStatus').textContent=message;}
-function loadOcrLibrary(){if(window.Tesseract)return Promise.resolve();if(ocrScriptPromise)return ocrScriptPromise;ocrScriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Could not load the on-device text reader. Connect to the internet for its first download, then try again.'));document.head.append(script)});return ocrScriptPromise;}
-async function prepareLabelImage(file){
+function loadOcrLibrary(){if(window.Tesseract)return Promise.resolve();if(ocrScriptPromise)return ocrScriptPromise;ocrScriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@v5.0.0/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Could not load the on-device text reader. Connect to the internet for its first download, then try again.'));document.head.append(script)});return ocrScriptPromise;}
+async function makeLabelImages(file){
  const bitmap=await createImageBitmap(file);
- // Enlarge small pharmacy print, convert to grayscale, and increase contrast.
- const scale=Math.min(3,2600/Math.max(bitmap.width,bitmap.height));
- const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
- const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
- const frame=ctx.getImageData(0,0,canvas.width,canvas.height),data=frame.data,contrast=1.35;
- for(let i=0;i<data.length;i+=4){let gray=.299*data[i]+.587*data[i+1]+.114*data[i+2];gray=Math.max(0,Math.min(255,(gray-128)*contrast+128));data[i]=data[i+1]=data[i+2]=gray;}
- ctx.putImageData(frame,0,0);return canvas;
+ const scale=Math.min(2.5,2600/Math.max(bitmap.width,bitmap.height));
+ const original=document.createElement('canvas');original.width=Math.max(1,Math.round(bitmap.width*scale));original.height=Math.max(1,Math.round(bitmap.height*scale));
+ const octx=original.getContext('2d');octx.fillStyle='#fff';octx.fillRect(0,0,original.width,original.height);octx.drawImage(bitmap,0,0,original.width,original.height);
+ const enhanced=document.createElement('canvas');enhanced.width=original.width;enhanced.height=original.height;
+ const ectx=enhanced.getContext('2d',{willReadFrequently:true});ectx.drawImage(original,0,0);
+ const frame=ectx.getImageData(0,0,enhanced.width,enhanced.height),data=frame.data;
+ for(let i=0;i<data.length;i+=4){const gray=.299*data[i]+.587*data[i+1]+.114*data[i+2];const value=Math.max(0,Math.min(255,(gray-128)*1.12+128));data[i]=data[i+1]=data[i+2]=value;}
+ ectx.putImageData(frame,0,0);bitmap.close?.();return {original,enhanced};
 }
+async function getOcrWorker(){if(!ocrWorker){ocrWorker=await Tesseract.createWorker('eng',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@v5.0.0/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.0.0',langPath:'https://tessdata.projectnaptha.com/4.0.0',logger:m=>{if(m.status==='recognizing text')scanMessage('Reading label… '+Math.round((m.progress||0)*100)+'%');else if(m.status==='loading language traineddata')scanMessage('Downloading English text data…');}});}return ocrWorker;}
 async function scanLabel(file){if(!file)return;if(!file.type.startsWith('image/')){scanMessage('Please choose an image of the prescription label.','warn');return;}if(file.size>12*1024*1024){scanMessage('That photo is larger than 12 MB. Please choose a smaller image.','warn');return;}
  $('scanReview').hidden=true;scanMessage('Preparing the on-device text reader…');
  try{
- await loadOcrLibrary();
- if(!ocrWorker){
-   ocrWorker=await Tesseract.createWorker('eng',1,{
-     workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
-     corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0',
-     langPath:'https://tessdata.projectnaptha.com/4.0.0',
-     logger:m=>{if(m.status==='recognizing text')scanMessage('Reading label… '+Math.round((m.progress||0)*100)+'%');else if(m.status==='loading language traineddata')scanMessage('Downloading English text data…');}
-   });
+ await loadOcrLibrary();const worker=await getOcrWorker();scanMessage('Preparing two versions of the photo…');const images=await makeLabelImages(file);const candidates=[];
+ for(const [label,image,mode] of [['Original photo',images.original,'6'],['Gentle contrast copy',images.enhanced,'11']]){
+   await worker.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:'1'});
+   scanMessage('Reading '+label.toLowerCase()+'…');const result=await worker.recognize(image);const text=(result.data.text||'').trim();
+   if(text)candidates.push({text,confidence:Number(result.data.confidence)||0,label});
  }
- scanMessage('Enhancing the label image…');const prepared=await prepareLabelImage(file);
- scanMessage('Reading label on this device…');const result=await ocrWorker.recognize(prepared);const raw=(result.data.text||'').trim();
- if(!raw){scanMessage('I could not read text from that photo. Try brighter light, less glare, and a closer, straight-on picture.','warn');return;}
+ if(!candidates.length){scanMessage('I could not read text from that photo. Try a closer, straight-on picture with the label facing the camera and no glare.','warn');return;}
+ candidates.sort((a,b)=>b.confidence-a.confidence);const best=candidates[0],raw=best.text;
  $('scanText').value=raw;$('scanReview').hidden=false;const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- // Conservative suggestions only: always show the full OCR result for manual checking.
  const doseMatch=raw.match(/\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|mL|%|units?)\b/i);
  const likelyName=doseMatch?lines.find(x=>x.toLowerCase().includes(doseMatch[0].toLowerCase())&&!/(take|tablet|capsule|daily|twice|once|pharmacy|prescriber|rx\s*#|refill|date|qty|quantity)/i.test(x)):null;
  if(likelyName&&!$('mn').value.trim())$('mn').value=likelyName.replace(doseMatch[0],'').replace(/[|,:;–—-]+$/,'').trim().slice(0,100);
  if(doseMatch&&!$('dose').value.trim())$('dose').value=doseMatch[0].replace(/\s+/g,' ').slice(0,60);
  const directions=lines.find(x=>/\b(take|tablet|capsule|once|twice|daily|every|by mouth|at bedtime|with food)\b/i.test(x));
  if(directions&&!$('mnote').value.trim())$('mnote').value=directions.slice(0,160);
- scanMessage('Text extracted. Please compare every suggested field with the actual label before saving. OCR can make mistakes.','good');
+ scanMessage('Best result: '+best.label+' ('+Math.round(best.confidence)+'% OCR confidence). Compare every field with the actual label. If the text is unclear, enter it manually.','warn');
  }catch(err){console.error('PressureTrack OCR error:',err);scanMessage(err.message||'The label could not be read. Please try again with an internet connection.','warn');}}
 $('scanCamera').onclick=()=>$('cameraFile').click();$('scanPhoto').onclick=()=>$('photoFile').click();
 $('cameraFile').onchange=e=>{scanLabel(e.target.files[0]);e.target.value=''};$('photoFile').onchange=e=>{scanLabel(e.target.files[0]);e.target.value=''};
