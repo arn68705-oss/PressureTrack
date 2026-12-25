@@ -46,7 +46,7 @@
 </section>
 <section class="card"><h2>Medication log</h2>
 <div class="actions" style="margin:0 0 10px"><button type="button" id="scanCamera">📷 Scan prescription label</button><button type="button" class="secondary" id="scanPhoto">Choose a photo</button><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><input id="photoFile" type="file" accept="image/*" hidden></div>
-<p class="muted">Take a clear photo of the pharmacy label. The OCR engine and English language data are downloaded when first needed; the photograph itself is processed on this device and is never uploaded by PressureTrack. After the first download, language data is cached for later use.</p>
+<p class="muted">Take a clear photo of the pharmacy label. The OCR engine and English language data are downloaded when first needed; the photograph itself is processed on this device and is never uploaded by PressureTrack. An internet connection is needed for the first scan.</p>
 <div id="scanStatus" class="status" hidden aria-live="polite"></div>
 <div id="scanReview" hidden><label class="wide">Text read from label — check it carefully<textarea id="scanText" rows="5" readonly></textarea></label><p class="muted">Suggested fields are editable. The photo is processed in memory and is not saved by PressureTrack.</p></div>
 <form id="medform">
@@ -138,13 +138,34 @@ $('trendRange').addEventListener('change',()=>drawTrends([...bp].sort((x,y)=>new
 $('bpform').onsubmit=e=>{e.preventDefault();let sys=+$('sys').value,dia=+$('dia').value,pulse=$('pulse').value?+$('pulse').value:null;if(sys<50||sys>300||dia<30||dia>200||(pulse!==null&&(pulse<25||pulse>250))){alert('Please check the values.');return}bp.push({id:crypto.randomUUID?.()||String(Date.now()),sys,dia,pulse,takenAt:$('dt').value,period:$('period').value,notes:$('notes').value.trim()});localStorage.setItem(BPKEY,JSON.stringify(bp));e.target.reset();$('dt').value=now();render()};
 // Prescription-label OCR runs in this browser. Only the OCR library and English
 // language data are fetched; the selected photograph is never uploaded.
-let ocrWorker=null,ocrScriptPromise=null,ocrWorkerBlobUrl=null;
+let ocrWorker=null,ocrScriptPromise=null;
 function scanMessage(message,kind=''){$('scanStatus').hidden=false;$('scanStatus').className='status '+kind;$('scanStatus').textContent=message;}
 function loadOcrLibrary(){if(window.Tesseract)return Promise.resolve();if(ocrScriptPromise)return ocrScriptPromise;ocrScriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Could not load the on-device text reader. Connect to the internet for its first download, then try again.'));document.head.append(script)});return ocrScriptPromise;}
+async function prepareLabelImage(file){
+ const bitmap=await createImageBitmap(file);
+ // Enlarge small pharmacy print, convert to grayscale, and increase contrast.
+ const scale=Math.min(3,2600/Math.max(bitmap.width,bitmap.height));
+ const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+ const frame=ctx.getImageData(0,0,canvas.width,canvas.height),data=frame.data,contrast=1.35;
+ for(let i=0;i<data.length;i+=4){let gray=.299*data[i]+.587*data[i+1]+.114*data[i+2];gray=Math.max(0,Math.min(255,(gray-128)*contrast+128));data[i]=data[i+1]=data[i+2]=gray;}
+ ctx.putImageData(frame,0,0);return canvas;
+}
 async function scanLabel(file){if(!file)return;if(!file.type.startsWith('image/')){scanMessage('Please choose an image of the prescription label.','warn');return;}if(file.size>12*1024*1024){scanMessage('That photo is larger than 12 MB. Please choose a smaller image.','warn');return;}
  $('scanReview').hidden=true;scanMessage('Preparing the on-device text reader…');
- try{await loadOcrLibrary();if(!ocrWorker){const workerUrl='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js';const workerResponse=await fetch(workerUrl);if(!workerResponse.ok)throw new Error('Could not download the on-device text reader. Check your connection and try again.');const workerSource=await workerResponse.text();ocrWorkerBlobUrl=URL.createObjectURL(new Blob([workerSource],{type:'application/javascript'}));ocrWorker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')scanMessage('Reading label… '+Math.round((m.progress||0)*100)+'%');},workerPath:ocrWorkerBlobUrl,corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0',langPath:'https://tessdata.projectnaptha.com/4.0.0'});}
- scanMessage('Reading label on this device…');const result=await ocrWorker.recognize(file);const raw=(result.data.text||'').trim();if(!raw){scanMessage('I could not read text from that photo. Try brighter light, less glare, and a closer, straight-on picture.','warn');return;}
+ try{
+ await loadOcrLibrary();
+ if(!ocrWorker){
+   ocrWorker=await Tesseract.createWorker('eng',1,{
+     workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+     corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0',
+     langPath:'https://tessdata.projectnaptha.com/4.0.0',
+     logger:m=>{if(m.status==='recognizing text')scanMessage('Reading label… '+Math.round((m.progress||0)*100)+'%');else if(m.status==='loading language traineddata')scanMessage('Downloading English text data…');}
+   });
+ }
+ scanMessage('Enhancing the label image…');const prepared=await prepareLabelImage(file);
+ scanMessage('Reading label on this device…');const result=await ocrWorker.recognize(prepared);const raw=(result.data.text||'').trim();
+ if(!raw){scanMessage('I could not read text from that photo. Try brighter light, less glare, and a closer, straight-on picture.','warn');return;}
  $('scanText').value=raw;$('scanReview').hidden=false;const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  // Conservative suggestions only: always show the full OCR result for manual checking.
  const doseMatch=raw.match(/\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|mL|%|units?)\b/i);
@@ -154,7 +175,7 @@ async function scanLabel(file){if(!file)return;if(!file.type.startsWith('image/'
  const directions=lines.find(x=>/\b(take|tablet|capsule|once|twice|daily|every|by mouth|at bedtime|with food)\b/i.test(x));
  if(directions&&!$('mnote').value.trim())$('mnote').value=directions.slice(0,160);
  scanMessage('Text extracted. Please compare every suggested field with the actual label before saving. OCR can make mistakes.','good');
- }catch(err){scanMessage(err.message||'The label could not be read. Try another photo.','warn');}}
+ }catch(err){console.error('PressureTrack OCR error:',err);scanMessage(err.message||'The label could not be read. Please try again with an internet connection.','warn');}}
 $('scanCamera').onclick=()=>$('cameraFile').click();$('scanPhoto').onclick=()=>$('photoFile').click();
 $('cameraFile').onchange=e=>{scanLabel(e.target.files[0]);e.target.value=''};$('photoFile').onchange=e=>{scanLabel(e.target.files[0]);e.target.value=''};
 $('medform').onsubmit=e=>{e.preventDefault();meds.push({id:crypto.randomUUID?.()||String(Date.now()),name:$('mn').value.trim(),dose:$('dose').value.trim(),takenAt:$('mdt').value,notes:$('mnote').value.trim()});localStorage.setItem(MEDKEY,JSON.stringify(meds));e.target.reset();$('mdt').value=now();renderMeds()};
