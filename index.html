@@ -21,7 +21,7 @@
 .rangeChart{height:220px}.rangeChart canvas{width:100%;height:100%;display:block;touch-action:pan-y}
 @media(max-width:520px){.rangeChart{height:205px}.legend{gap:8px}}
 </style></head><body>
-<header><h1>◈ PressureTrack <span class="version">V4.2</span></h1><p>Private blood pressure & medication journal · Stored on this device</p></header>
+<header><h1>◈ PressureTrack <span class="version">V4.3</span></h1><p>Private blood pressure & medication journal · Stored on this device</p></header>
 <main>
 <section class="card"><h2>Latest reading</h2><div class="metrics">
 <div class="metric"><span>Systolic</span><strong id="ls">—</strong><span>mmHg</span></div><div class="metric"><span>Diastolic</span><strong id="ld">—</strong><span>mmHg</span></div><div class="metric"><span>Pulse</span><strong id="lp">—</strong><span>bpm</span></div></div><p class="muted" id="when">No readings yet.</p><div id="status" class="status">Add a reading to begin.</div></section>
@@ -48,7 +48,7 @@
 <div class="actions" style="margin:0 0 10px"><button type="button" id="scanCamera">📷 Scan prescription label</button><button type="button" class="secondary" id="scanPhoto">Choose a photo</button><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><input id="photoFile" type="file" accept="image/*" hidden></div>
 <p class="muted">Take a clear photo of the pharmacy label. The OCR engine and English language data are downloaded when first needed; the photograph itself is processed on this device and is never uploaded by PressureTrack. An internet connection is needed for the first scan.</p>
 <div id="scanStatus" class="status" hidden aria-live="polite"></div>
-<div id="scanReview" hidden><label class="wide">Text read from label — check it carefully<textarea id="scanText" rows="5" readonly></textarea></label><p class="muted">Suggested fields are editable. The photo is processed in memory and is not saved by PressureTrack.</p></div>
+<div id="scanReview" hidden><label class="wide">Text read from label — original OCR result; check it carefully<textarea id="scanText" rows="5" readonly></textarea></label><p class="muted">Suggested fields are editable. OCR may confuse letters; the medication name is never automatically guessed. The photo is processed in memory and is not saved by PressureTrack.</p></div>
 <form id="medform">
 <label>Medication name<input id="mn" required maxlength="100" placeholder="Medication name"></label><label>Dosage / strength<input id="dose" required maxlength="60" placeholder="e.g. 10 mg"></label>
 <label>Date and time taken<input id="mdt" type="datetime-local" required></label><label>Notes<input id="mnote" maxlength="160" placeholder="e.g. with breakfast"></label>
@@ -57,7 +57,7 @@
 <section class="card"><h2>Reading history</h2><div class="tablewrap"><table><thead><tr><th>Date/time</th><th>Period</th><th>BP</th><th>Pulse</th><th>Notes</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><div id="empty" class="empty">No readings yet.</div>
 <div class="actions"><button class="secondary" id="csv">Export readings CSV</button><button class="secondary" id="backup">Back up all data</button><label class="filebtn">Restore backup<input id="restore" type="file" accept="application/json" hidden></label><button class="secondary" onclick="print()">Print / Save doctor report as PDF</button></div></section>
 <div class="note"><b>Important:</b> PressureTrack is a record-keeping tool, not a diagnosis or treatment tool. If a reading is higher than 180 systolic and/or 120 diastolic, wait at least 1 minute and measure again. If it remains that high, contact a healthcare professional promptly. If accompanied by chest pain, shortness of breath, weakness, numbness, vision changes, or difficulty speaking, call emergency services.</div>
-</main><footer>PressureTrack V4.2 · Readings and medication entries are stored locally in this browser and are not sent to a server by this app. Clearing browser/site data can erase them; make regular backups. This update preserves the original reading and medication storage keys.</footer>
+</main><footer>PressureTrack V4.3 · Readings and medication entries are stored locally in this browser and are not sent to a server by this app. Clearing browser/site data can erase them; make regular backups. This update preserves the original reading and medication storage keys.</footer>
 <script>
 const BPKEY='pressuretrack.readings.v1',MEDKEY='pressuretrack.medications.v1';let bp=[],meds=[];
 try{bp=JSON.parse(localStorage.getItem(BPKEY)||'[]');if(!Array.isArray(bp))bp=[]}catch(e){bp=[]}
@@ -136,42 +136,48 @@ $('sysChart').addEventListener('click',e=>showTrendDetail('sysChart','sys',e));
 $('diaChart').addEventListener('click',e=>showTrendDetail('diaChart','dia',e));
 $('trendRange').addEventListener('change',()=>drawTrends([...bp].sort((x,y)=>new Date(x.takenAt)-new Date(y.takenAt))));
 $('bpform').onsubmit=e=>{e.preventDefault();let sys=+$('sys').value,dia=+$('dia').value,pulse=$('pulse').value?+$('pulse').value:null;if(sys<50||sys>300||dia<30||dia>200||(pulse!==null&&(pulse<25||pulse>250))){alert('Please check the values.');return}bp.push({id:crypto.randomUUID?.()||String(Date.now()),sys,dia,pulse,takenAt:$('dt').value,period:$('period').value,notes:$('notes').value.trim()});localStorage.setItem(BPKEY,JSON.stringify(bp));e.target.reset();$('dt').value=now();render()};
-// Prescription-label OCR runs in this browser. Only the OCR library and English
-// language data are fetched; the selected photograph is never uploaded.
+// Prescription-label OCR runs entirely in this browser. The selected photo is never uploaded.
 let ocrWorker=null,ocrScriptPromise=null;
 function scanMessage(message,kind=''){$('scanStatus').hidden=false;$('scanStatus').className='status '+kind;$('scanStatus').textContent=message;}
 function loadOcrLibrary(){if(window.Tesseract)return Promise.resolve();if(ocrScriptPromise)return ocrScriptPromise;ocrScriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@v5.0.0/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Could not load the on-device text reader. Connect to the internet for its first download, then try again.'));document.head.append(script)});return ocrScriptPromise;}
 async function makeLabelImages(file){
  const bitmap=await createImageBitmap(file);
- const scale=Math.min(2.5,2600/Math.max(bitmap.width,bitmap.height));
+ const scale=Math.min(2.5,2800/Math.max(bitmap.width,bitmap.height));
  const original=document.createElement('canvas');original.width=Math.max(1,Math.round(bitmap.width*scale));original.height=Math.max(1,Math.round(bitmap.height*scale));
  const octx=original.getContext('2d');octx.fillStyle='#fff';octx.fillRect(0,0,original.width,original.height);octx.drawImage(bitmap,0,0,original.width,original.height);
  const enhanced=document.createElement('canvas');enhanced.width=original.width;enhanced.height=original.height;
  const ectx=enhanced.getContext('2d',{willReadFrequently:true});ectx.drawImage(original,0,0);
  const frame=ectx.getImageData(0,0,enhanced.width,enhanced.height),data=frame.data;
- for(let i=0;i<data.length;i+=4){const gray=.299*data[i]+.587*data[i+1]+.114*data[i+2];const value=Math.max(0,Math.min(255,(gray-128)*1.12+128));data[i]=data[i+1]=data[i+2]=value;}
+ // Mild grayscale only; avoid aggressive thresholding that can erase small label characters.
+ for(let i=0;i<data.length;i+=4){const gray=.299*data[i]+.587*data[i+1]+.114*data[i+2];data[i]=data[i+1]=data[i+2]=gray;}
  ectx.putImageData(frame,0,0);bitmap.close?.();return {original,enhanced};
 }
 async function getOcrWorker(){if(!ocrWorker){ocrWorker=await Tesseract.createWorker('eng',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@v5.0.0/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.0.0',langPath:'https://tessdata.projectnaptha.com/4.0.0',logger:m=>{if(m.status==='recognizing text')scanMessage('Reading label… '+Math.round((m.progress||0)*100)+'%');else if(m.status==='loading language traineddata')scanMessage('Downloading English text data…');}});}return ocrWorker;}
+function textQuality(value){const chars=value.replace(/\s/g,'');if(!chars.length)return 0;const letters=(value.match(/[A-Za-z]/g)||[]).length;const digits=(value.match(/[0-9]/g)||[]).length;const noise=(value.match(/[^A-Za-z0-9\s.,:;()/%#+'-]/g)||[]).length;return Math.max(0,Math.min(1,(letters+digits)/chars.length-noise/chars.length*.7));}
+function cleanSuggestion(value,max){return value.replace(/[|\\*_~`^<>={}\[\]$@]/g,' ').replace(/[^A-Za-z0-9.,:;()/%+' -]/g,' ').replace(/\s{2,}/g,' ').trim().slice(0,max);}
 async function scanLabel(file){if(!file)return;if(!file.type.startsWith('image/')){scanMessage('Please choose an image of the prescription label.','warn');return;}if(file.size>12*1024*1024){scanMessage('That photo is larger than 12 MB. Please choose a smaller image.','warn');return;}
  $('scanReview').hidden=true;scanMessage('Preparing the on-device text reader…');
  try{
- await loadOcrLibrary();const worker=await getOcrWorker();scanMessage('Preparing two versions of the photo…');const images=await makeLabelImages(file);const candidates=[];
- for(const [label,image,mode] of [['Original photo',images.original,'6'],['Gentle contrast copy',images.enhanced,'11']]){
+ await loadOcrLibrary();const worker=await getOcrWorker();scanMessage('Preparing photo variations…');const images=await makeLabelImages(file);const candidates=[];
+ const passes=[['Original · full text','original','6'],['Original · sparse text','original','11'],['Original · single line','original','7'],['Grayscale · full text','enhanced','6'],['Grayscale · sparse text','enhanced','11']];
+ for(const [label,imageKey,mode] of passes){
    await worker.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:'1'});
-   scanMessage('Reading '+label.toLowerCase()+'…');const result=await worker.recognize(image);const text=(result.data.text||'').trim();
-   if(text)candidates.push({text,confidence:Number(result.data.confidence)||0,label});
+   scanMessage('Recognition pass '+(candidates.length+1)+' of '+passes.length+'…');
+   const result=await worker.recognize(images[imageKey]);const text=(result.data.text||'').trim();
+   if(text){const confidence=Number(result.data.confidence)||0;const quality=textQuality(text);candidates.push({text,confidence,quality,label,score:confidence*.65+quality*35});}
  }
- if(!candidates.length){scanMessage('I could not read text from that photo. Try a closer, straight-on picture with the label facing the camera and no glare.','warn');return;}
- candidates.sort((a,b)=>b.confidence-a.confidence);const best=candidates[0],raw=best.text;
- $('scanText').value=raw;$('scanReview').hidden=false;const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if(!candidates.length){scanMessage('I could not read text from that photo. You can enter the medication details manually.','warn');return;}
+ candidates.sort((a,b)=>b.score-a.score);const best=candidates[0],raw=best.text;
+ $('scanText').value=raw;$('scanReview').hidden=false;
+ const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const doseMatch=raw.match(/\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|mL|%|units?)\b/i);
- const likelyName=doseMatch?lines.find(x=>x.toLowerCase().includes(doseMatch[0].toLowerCase())&&!/(take|tablet|capsule|daily|twice|once|pharmacy|prescriber|rx\s*#|refill|date|qty|quantity)/i.test(x)):null;
- if(likelyName&&!$('mn').value.trim())$('mn').value=likelyName.replace(doseMatch[0],'').replace(/[|,:;–—-]+$/,'').trim().slice(0,100);
+ // Only prefill a medication name when a dose-adjacent line is predominantly readable text.
+ const likelyName=doseMatch?lines.find(x=>{const cleaned=cleanSuggestion(x,100);return cleaned.length>=3&&textQuality(cleaned)>=.82&&/[A-Za-z]{3}/.test(cleaned)&&cleaned.toLowerCase().includes(doseMatch[0].toLowerCase())&&!/(take|tablet|capsule|daily|twice|once|pharmacy|prescriber|rx\s*#|refill|date|qty|quantity)/i.test(cleaned)}):null;
+ if(likelyName&&!$('mn').value.trim())$('mn').value=cleanSuggestion(likelyName.replace(doseMatch[0],''),100);
  if(doseMatch&&!$('dose').value.trim())$('dose').value=doseMatch[0].replace(/\s+/g,' ').slice(0,60);
- const directions=lines.find(x=>/\b(take|tablet|capsule|once|twice|daily|every|by mouth|at bedtime|with food)\b/i.test(x));
- if(directions&&!$('mnote').value.trim())$('mnote').value=directions.slice(0,160);
- scanMessage('Best result: '+best.label+' ('+Math.round(best.confidence)+'% OCR confidence). Compare every field with the actual label. If the text is unclear, enter it manually.','warn');
+ const directions=lines.find(x=>{const cleaned=cleanSuggestion(x,160);return textQuality(cleaned)>=.78&&/\b(take|tablet|capsule|once|twice|daily|every|by mouth|at bedtime|with food)\b/i.test(cleaned)});
+ if(directions&&!$('mnote').value.trim())$('mnote').value=cleanSuggestion(directions,160);
+ scanMessage('Best result: '+best.label+' · '+Math.round(best.confidence)+'% OCR confidence. The app has not guessed or corrected the medication name. Verify every field against the bottle; type the name manually if any letters are uncertain.','warn');
  }catch(err){console.error('PressureTrack OCR error:',err);scanMessage(err.message||'The label could not be read. Please try again with an internet connection.','warn');}}
 $('scanCamera').onclick=()=>$('cameraFile').click();$('scanPhoto').onclick=()=>$('photoFile').click();
 $('cameraFile').onchange=e=>{scanLabel(e.target.files[0]);e.target.value=''};$('photoFile').onchange=e=>{scanLabel(e.target.files[0]);e.target.value=''};
