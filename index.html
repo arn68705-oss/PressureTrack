@@ -7,6 +7,19 @@
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101c30,var(--bg) 60%);color:var(--t);font:16px system-ui,sans-serif}header,main,footer{max-width:950px;margin:auto}header{padding:22px 18px 10px}h1{margin:0}header p,small,.muted{color:var(--m)}main{padding:8px 15px 35px;display:grid;gap:14px}.card{background:var(--p);border:1px solid var(--line);border-radius:17px;padding:16px}.card h2{font-size:1.08rem;margin:0 0 12px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric{background:var(--p2);border-radius:12px;padding:10px}.metric span{display:block;color:var(--m);font-size:.76rem}.metric strong{font-size:1.4rem}form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:grid;gap:5px;color:var(--m);font-size:.84rem}input,textarea,select{width:100%;background:#0d1727;border:1px solid #344761;border-radius:10px;padding:11px;color:var(--t);font:inherit}.wide{grid-column:1/-1}button,.filebtn{background:var(--a);color:#07151c;border:0;border-radius:10px;padding:10px 13px;font-weight:700;cursor:pointer}.secondary{background:#263951;color:var(--t);border:1px solid #3a506b}.del{background:#4b2932;color:#ffdce0}.status{margin-top:10px;padding:11px;border-radius:10px;background:#25354a;font-size:.9rem}.good{border-left:4px solid var(--good)}.warn{border-left:4px solid var(--warn)}.bad{border-left:4px solid var(--bad)}.chart{height:220px}.chart canvas{width:100%;height:100%}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.84rem;white-space:nowrap}td,th{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{color:var(--m)}.empty{text-align:center;color:var(--m);padding:16px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.note{background:#2c261b;border:1px solid #66522f;color:#f5dfb4;border-radius:11px;padding:12px;font-size:.84rem;line-height:1.45}footer{padding:0 18px 25px;color:var(--m);font-size:.78rem;line-height:1.5}
 @media(max-width:520px){form{grid-template-columns:1fr}.wide{grid-column:auto}.metric strong{font-size:1.2rem}}
 @media print{body{background:white;color:#111}.card{background:white;color:#111;box-shadow:none}.metric{background:#eee;color:#111}button,.filebtn{display:none!important}.muted,small,th{color:#444}}
+
+.filterrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 10px}
+.filterrow label{color:var(--m);font-size:.9rem}
+.filterrow select{background:#25354a;color:var(--t);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font:inherit}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;font-size:.78rem;color:var(--m)}
+.legend span{display:flex;align-items:center;gap:5px}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:3px}
+.swatch.normal{background:#53c99a}.swatch.elevated{background:#f0d36b}.swatch.stage1{background:#f0a45f}.swatch.stage2{background:#e56f70}.swatch.crisis{background:#9d3548}
+.charthelp{font-size:.82rem}
+.rangePanel{margin-top:14px;background:var(--p2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.rangePanel h3{font-size:.92rem;margin:0 0 5px;color:var(--t)}
+.rangeChart{height:220px}.rangeChart canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+@media(max-width:520px){.rangeChart{height:205px}.legend{gap:8px}}
 </style></head><body>
 <header><h1>◈ PressureTrack</h1><p>Private blood pressure & medication journal · Stored on this device</p></header>
 <main>
@@ -22,7 +35,15 @@
 <section class="card"><h2>Morning & evening averages</h2><div class="metrics">
 <div class="metric"><span>Morning avg systolic</span><strong id="ms">—</strong></div><div class="metric"><span>Morning avg diastolic</span><strong id="md">—</strong></div><div class="metric"><span>Morning count</span><strong id="mc">0</strong></div>
 <div class="metric"><span>Evening avg systolic</span><strong id="es">—</strong></div><div class="metric"><span>Evening avg diastolic</span><strong id="ed">—</strong></div><div class="metric"><span>Evening count</span><strong id="ec">0</strong></div></div><p class="muted">Averages include all saved readings tagged Morning or Evening.</p></section>
-<section class="card"><h2>Trend</h2><div class="metrics"><div class="metric"><span>Overall avg systolic</span><strong id="as">—</strong></div><div class="metric"><span>Overall avg diastolic</span><strong id="ad">—</strong></div><div class="metric"><span>Total readings</span><strong id="count">0</strong></div></div><div class="chart"><canvas id="chart"></canvas></div></section>
+<section class="card"><h2>Blood pressure trends &amp; ranges</h2>
+<div class="metrics"><div class="metric"><span>Overall avg systolic</span><strong id="as">—</strong></div><div class="metric"><span>Overall avg diastolic</span><strong id="ad">—</strong></div><div class="metric"><span>Total readings</span><strong id="count">0</strong></div></div>
+<div class="filterrow"><label for="trendRange">Show readings</label><select id="trendRange"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="all">All readings</option></select></div>
+<div class="legend"><span><i class="swatch normal"></i>Normal</span><span><i class="swatch elevated"></i>Elevated</span><span><i class="swatch stage1"></i>Stage 1</span><span><i class="swatch stage2"></i>Stage 2</span><span><i class="swatch crisis"></i>Very high</span></div>
+<p class="muted charthelp">The shaded bands show reference categories. Each dot is one saved reading. Select a dot to see its details. If either number falls in a higher category, the dot uses that higher category.</p>
+<div class="rangePanel"><h3>Systolic (top number)</h3><div class="rangeChart"><canvas id="sysChart"></canvas></div></div>
+<div class="rangePanel"><h3>Diastolic (bottom number)</h3><div class="rangeChart"><canvas id="diaChart"></canvas></div></div>
+<p class="muted">These categories are reference guides, not a diagnosis. A single reading does not establish your overall blood pressure.</p>
+</section>
 <section class="card"><h2>Medication log</h2><form id="medform">
 <label>Medication name<input id="mn" required maxlength="100" placeholder="Medication name"></label><label>Dosage<input id="dose" required maxlength="60" placeholder="e.g. 10 mg"></label>
 <label>Date and time taken<input id="mdt" type="datetime-local" required></label><label>Notes<input id="mnote" maxlength="160" placeholder="e.g. with breakfast"></label>
@@ -44,16 +65,78 @@ function status(s,d){if(s>180||d>120)return ['bad','Very high: repeat after at l
 function render(){let a=[...bp].sort((x,y)=>new Date(x.takenAt)-new Date(y.takenAt)),last=a.at(-1);$('count').textContent=a.length;$('as').textContent=average(a,'sys');$('ad').textContent=average(a,'dia');
 if(last){$('ls').textContent=last.sys;$('ld').textContent=last.dia;$('lp').textContent=last.pulse??'—';$('when').textContent='Recorded '+fmt(last.takenAt);let [c,t]=status(+last.sys,+last.dia);$('status').className='status '+c;$('status').textContent=t}
 let m=a.filter(x=>(x.period||'Other')==='Morning'),e=a.filter(x=>x.period==='Evening');$('ms').textContent=average(m,'sys');$('md').textContent=average(m,'dia');$('mc').textContent=m.length;$('es').textContent=average(e,'sys');$('ed').textContent=average(e,'dia');$('ec').textContent=e.length;
-$('rows').innerHTML='';[...a].reverse().forEach(r=>{let tr=document.createElement('tr');[fmt(r.takenAt),r.period||'Other',`${r.sys}/${r.dia}`,r.pulse??'—',r.notes||''].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.append(td)});let td=document.createElement('td');delBtn(td,()=>{if(confirm('Delete this reading?')){bp=bp.filter(x=>x.id!==r.id);localStorage.setItem(BPKEY,JSON.stringify(bp));render()}});tr.append(td);$('rows').append(tr)});$('empty').style.display=a.length?'none':'block';draw(a.slice(-30))}
+$('rows').innerHTML='';[...a].reverse().forEach(r=>{let tr=document.createElement('tr');[fmt(r.takenAt),r.period||'Other',`${r.sys}/${r.dia}`,r.pulse??'—',r.notes||''].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.append(td)});let td=document.createElement('td');delBtn(td,()=>{if(confirm('Delete this reading?')){bp=bp.filter(x=>x.id!==r.id);localStorage.setItem(BPKEY,JSON.stringify(bp));render()}});tr.append(td);$('rows').append(tr)});$('empty').style.display=a.length?'none':'block';drawTrends(a)}
 function renderMeds(){$('medrows').innerHTML='';[...meds].sort((a,b)=>new Date(b.takenAt)-new Date(a.takenAt)).forEach(r=>{let tr=document.createElement('tr');[fmt(r.takenAt),r.name,r.dose,r.notes||''].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.append(td)});let td=document.createElement('td');delBtn(td,()=>{if(confirm('Delete this medication entry?')){meds=meds.filter(x=>x.id!==r.id);localStorage.setItem(MEDKEY,JSON.stringify(meds));renderMeds()}});tr.append(td);$('medrows').append(tr)});$('medempty').style.display=meds.length?'none':'block'}
-function draw(a){let c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a.length){ctx.fillStyle='#9eb0c8';ctx.textAlign='center';ctx.fillText('Add readings to see your trend.',w/2,h/2);return}let vals=a.flatMap(x=>[+x.sys,+x.dia]),lo=Math.min(40,Math.floor((Math.min(...vals)-10)/10)*10),hi=Math.max(160,Math.ceil((Math.max(...vals)+10)/10)*10),L=35,R=8,T=12,B=25,pw=w-L-R,ph=h-T-B;ctx.font='10px system-ui';ctx.textAlign='right';ctx.fillStyle='#9eb0c8';for(let v=Math.ceil(lo/20)*20;v<=hi;v+=20){let y=T+(hi-v)/(hi-lo)*ph;ctx.strokeStyle='#293950';ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillText(v,L-5,y+3)}[{k:'sys',c:'#55c6d8'},{k:'dia',c:'#a78bfa'}].forEach(s=>{ctx.strokeStyle=s.c;ctx.lineWidth=2.5;ctx.beginPath();a.forEach((r,i)=>{let x=L+(a.length===1?pw/2:i/(a.length-1)*pw),y=T+(hi-r[s.k])/(hi-lo)*ph;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()});ctx.textAlign='left';ctx.fillStyle='#55c6d8';ctx.fillText('— Systolic',L,h-4);ctx.fillStyle='#a78bfa';ctx.fillText('— Diastolic',L+85,h-4)}
+
+let trendHits={sys:[],dia:[]};
+function category(s,d){
+ if(s>180||d>120)return 'crisis';
+ if(s>=140||d>=90)return 'stage2';
+ if(s>=130||d>=80)return 'stage1';
+ if(s>=120&&s<130&&d<80)return 'elevated';
+ return 'normal';
+}
+function categoryColor(c){return ({normal:'#53c99a',elevated:'#f0d36b',stage1:'#f0a45f',stage2:'#e56f70',crisis:'#9d3548'})[c]||'#55c6d8'}
+function filteredTrend(a){
+ const v=$('trendRange')?.value||'30';
+ if(v==='all')return a;
+ const days=Number(v),cut=Date.now()-days*86400000;
+ return a.filter(r=>new Date(r.takenAt).getTime()>=cut);
+}
+function drawRangeChart(canvasId,key,a){
+ const c=$(canvasId),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
+ c.width=Math.max(1,Math.round(w*dpr));c.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const hits=[];
+ if(!a.length){ctx.fillStyle='#9eb0c8';ctx.textAlign='center';ctx.font='12px system-ui';ctx.fillText('No readings in this date range.',w/2,h/2);trendHits[key]=hits;return}
+ const vals=a.map(r=>+r[key]).filter(Number.isFinite);
+ const baseMin=key==='sys'?80:50,baseMax=key==='sys'?200:120;
+ const lo=Math.min(baseMin,Math.floor((Math.min(...vals)-10)/10)*10);
+ const hi=Math.max(baseMax,Math.ceil((Math.max(...vals)+10)/10)*10);
+ const L=39,R=10,T=10,B=34,pw=Math.max(10,w-L-R),ph=Math.max(10,h-T-B);
+ const y=v=>T+(hi-v)/(hi-lo)*ph;
+ const bands=key==='sys'
+  ?[{a:lo,b:120,c:'#53c99a'},{a:120,b:130,c:'#c5a94c'},{a:130,b:140,c:'#c77a42'},{a:140,b:180,c:'#a94e55'},{a:180,b:hi,c:'#713044'}]
+  :[{a:lo,b:80,c:'#53c99a'},{a:80,b:90,c:'#c77a42'},{a:90,b:120,c:'#a94e55'},{a:120,b:hi,c:'#713044'}];
+ bands.forEach(b=>{let top=Math.min(hi,b.b),bot=Math.max(lo,b.a);if(top>bot){ctx.fillStyle=b.c+'35';ctx.fillRect(L,y(top),pw,y(bot)-y(top));}});
+ ctx.font='10px system-ui';ctx.textAlign='right';ctx.fillStyle='#9eb0c8';
+ const step=key==='sys'?20:10;
+ for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){let yy=y(v);ctx.strokeStyle='#34445a';ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(w-R,yy);ctx.stroke();ctx.fillText(String(v),L-6,yy+3);}
+ const times=a.map(r=>new Date(r.takenAt).getTime()),minT=Math.min(...times),maxT=Math.max(...times);
+ const x=i=>L+(a.length===1?pw/2:(maxT===minT?i/(a.length-1):((times[i]-minT)/(maxT-minT)))*pw);
+ ctx.strokeStyle='#8da1ba';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,T+ph);ctx.lineTo(w-R,T+ph);ctx.stroke();
+ ctx.textAlign='center';ctx.fillStyle='#9eb0c8';ctx.font='10px system-ui';
+ const fmtDate=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ ctx.fillText(fmtDate(new Date(minT)),L,T+ph+17);
+ if(maxT!==minT)ctx.fillText(fmtDate(new Date(maxT)),w-R,T+ph+17);
+ a.forEach((r,i)=>{const value=+r[key],xx=x(i),yy=y(value),col=categoryColor(category(+r.sys,+r.dia));
+  ctx.beginPath();ctx.fillStyle=col;ctx.strokeStyle='#101827';ctx.lineWidth=1.5;ctx.arc(xx,yy,5,0,Math.PI*2);ctx.fill();ctx.stroke();
+  hits.push({x:xx,y:yy,r});
+ });
+ trendHits[key]=hits;
+}
+function drawTrends(a){
+ const shown=filteredTrend(a);
+ drawRangeChart('sysChart','sys',shown);
+ drawRangeChart('diaChart','dia',shown);
+}
+function showTrendDetail(canvasId,key,event){
+ const c=$(canvasId),rect=c.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+ let best=null,dist=13;
+ for(const h of trendHits[key]||[]){const d=Math.hypot(h.x-x,h.y-y);if(d<dist){dist=d;best=h;}}
+ if(best){const r=best.r;let cat=category(+r.sys,+r.dia);cat=cat==='stage1'?'Stage 1':cat==='stage2'?'Stage 2':cat==='crisis'?'Very high':cat==='elevated'?'Elevated':'Normal';
+  alert(`${fmt(r.takenAt)}\nBlood pressure: ${r.sys}/${r.dia} mmHg\nPulse: ${r.pulse??'—'} bpm\nCategory: ${cat}\nNotes: ${r.notes||'None'}`);
+ }
+}
+$('sysChart').addEventListener('click',e=>showTrendDetail('sysChart','sys',e));
+$('diaChart').addEventListener('click',e=>showTrendDetail('diaChart','dia',e));
+$('trendRange').addEventListener('change',()=>drawTrends([...bp].sort((x,y)=>new Date(x.takenAt)-new Date(y.takenAt))));
 $('bpform').onsubmit=e=>{e.preventDefault();let sys=+$('sys').value,dia=+$('dia').value,pulse=$('pulse').value?+$('pulse').value:null;if(sys<50||sys>300||dia<30||dia>200||(pulse!==null&&(pulse<25||pulse>250))){alert('Please check the values.');return}bp.push({id:crypto.randomUUID?.()||String(Date.now()),sys,dia,pulse,takenAt:$('dt').value,period:$('period').value,notes:$('notes').value.trim()});localStorage.setItem(BPKEY,JSON.stringify(bp));e.target.reset();$('dt').value=now();render()};
 $('medform').onsubmit=e=>{e.preventDefault();meds.push({id:crypto.randomUUID?.()||String(Date.now()),name:$('mn').value.trim(),dose:$('dose').value.trim(),takenAt:$('mdt').value,notes:$('mnote').value.trim()});localStorage.setItem(MEDKEY,JSON.stringify(meds));e.target.reset();$('mdt').value=now();renderMeds()};
 function dl(n,s,t){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([s],{type:t}));a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $('csv').onclick=()=>{let lines=[['Date/time','Period','Systolic','Diastolic','Pulse','Notes'],...bp.map(r=>[r.takenAt,r.period||'Other',r.sys,r.dia,r.pulse??'',r.notes||''])];dl('PressureTrack-readings.csv',lines.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\\r\\n'),'text/csv')};
 $('backup').onclick=()=>dl('PressureTrack-backup.json',JSON.stringify({app:'PressureTrack',version:2,readings:bp,medications:meds},null,2),'application/json');
 $('restore').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text()),r=Array.isArray(x)?x:x.readings,m=x.medications||[];if(!Array.isArray(r)||r.some(v=>!v||!Number.isFinite(+v.sys)||!Number.isFinite(+v.dia)||!v.takenAt))throw 0;if(confirm(`Import ${r.length} readings and ${m.length} medication entries? Existing records will be kept.`)){let ids=new Set(bp.map(v=>v.id));r.forEach((v,i)=>{if(!ids.has(v.id))bp.push({...v,id:v.id||'r'+Date.now()+i})});let mids=new Set(meds.map(v=>v.id));m.forEach((v,i)=>{if(v.name&&v.dose&&v.takenAt&&!mids.has(v.id))meds.push({...v,id:v.id||'m'+Date.now()+i})});localStorage.setItem(BPKEY,JSON.stringify(bp));localStorage.setItem(MEDKEY,JSON.stringify(meds));render();renderMeds();alert('Backup imported.')}}catch(err){alert('This does not appear to be a valid PressureTrack backup.')}e.target.value=''};
-addEventListener('resize',()=>draw([...bp].sort((x,y)=>new Date(x.takenAt)-new Date(y.takenAt)).slice(-30)));
+addEventListener('resize',()=>drawTrends([...bp].sort((x,y)=>new Date(x.takenAt)-new Date(y.takenAt))));
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();renderMeds();
 </script></body></html>
