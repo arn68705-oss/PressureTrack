@@ -23,7 +23,7 @@
  #cropPanel{margin:12px 0;padding:12px;background:var(--p2);border:1px solid var(--line);border-radius:12px}#cropCanvas{display:block;width:100%;max-height:58vh;object-fit:contain;background:#080d16;border-radius:8px;touch-action:none}#cropPanel .actions{margin-top:10px}
 @media(max-width:520px){.rangeChart{height:205px}.legend{gap:8px}}
 </style></head><body>
-<header><h1>◈ PressureTrack <span class="version">V4.6</span></h1><p>Private blood pressure & medication journal · Stored on this device</p></header>
+<header><h1>◈ PressureTrack <span class="version">V4.7</span></h1><p>Private blood pressure & medication journal · Stored on this device</p></header>
 <main>
 <section class="card"><h2>Latest reading</h2><div class="metrics">
 <div class="metric"><span>Systolic</span><strong id="ls">—</strong><span>mmHg</span></div><div class="metric"><span>Diastolic</span><strong id="ld">—</strong><span>mmHg</span></div><div class="metric"><span>Pulse</span><strong id="lp">—</strong><span>bpm</span></div></div><p class="muted" id="when">No readings yet.</p><div id="status" class="status">Add a reading to begin.</div></section>
@@ -67,9 +67,9 @@
 <section class="card"><h2>Reading history</h2><div class="tablewrap"><table><thead><tr><th>Date/time</th><th>Period</th><th>BP</th><th>Pulse</th><th>Notes</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><div id="empty" class="empty">No readings yet.</div>
 <div class="actions"><button class="secondary" id="csv">Export readings CSV</button><button class="secondary" id="backup">Back up all data</button><label class="filebtn">Restore backup<input id="restore" type="file" accept="application/json" hidden></label><button class="secondary" onclick="print()">Print / Save doctor report as PDF</button></div></section>
 <div class="note"><b>Important:</b> PressureTrack is a record-keeping tool, not a diagnosis or treatment tool. If a reading is higher than 180 systolic and/or 120 diastolic, wait at least 1 minute and measure again. If it remains that high, contact a healthcare professional promptly. If accompanied by chest pain, shortness of breath, weakness, numbness, vision changes, or difficulty speaking, call emergency services.</div>
-</main><footer>PressureTrack V4.6 · Readings and medication entries are stored locally in this browser and are not sent to a server by this app. Clearing browser/site data can erase them; make regular backups. This update preserves the original reading and medication storage keys.</footer>
+</main><footer>PressureTrack V4.7 · Readings and medication entries are stored locally in this browser and are not sent to a server by this app. Clearing browser/site data can erase them; make regular backups. This update preserves the original reading and medication storage keys.</footer>
 <script>
-const BPKEY='pressuretrack.readings.v1',MEDKEY='pressuretrack.medications.v1',PROFILEKEY='pressuretrack.medicationProfiles.v1';let bp=[],meds=[],profiles=[];
+const BPKEY='pressuretrack.readings.v1',MEDKEY='pressuretrack.medications.v1',PROFILEKEY='pressuretrack.medicationProfiles.v1',PROFILEMIGRATIONKEY='pressuretrack.medicationProfiles.migrated.v1';let bp=[],meds=[],profiles=[];
 try{bp=JSON.parse(localStorage.getItem(BPKEY)||'[]');if(!Array.isArray(bp))bp=[]}catch(e){bp=[]}
 try{meds=JSON.parse(localStorage.getItem(MEDKEY)||'[]');if(!Array.isArray(meds))meds=[]}catch(e){meds=[]}
 try{profiles=JSON.parse(localStorage.getItem(PROFILEKEY)||'[]');if(!Array.isArray(profiles))profiles=[]}catch(e){profiles=[]}
@@ -200,6 +200,17 @@ function cleanSuggestion(value,max){return value.replace(/[|\\*_~`^<>={}\[\]$@]/
  $('scanAnotherArea').onclick=()=>{appendScan=true;const useCamera=confirm('Choose OK to take another photo, or Cancel to choose an existing photo.');(useCamera?$('cameraFile'):$('photoFile')).click();};
  $('cameraFile').onchange=e=>{openCrop(e.target.files[0],appendScan);e.target.value=''};$('photoFile').onchange=e=>{openCrop(e.target.files[0],appendScan);e.target.value=''};
 function saveProfiles(){localStorage.setItem(PROFILEKEY,JSON.stringify(profiles));renderProfiles();}
+// One-time migration: turn existing dose-log entries into reusable profiles without changing the log.
+function migrateMedicationProfiles(){
+ if(localStorage.getItem(PROFILEMIGRATIONKEY)==='done')return;
+ const keyOf=(name,dose)=>String(name).trim().toLocaleLowerCase()+'\\u0000'+String(dose).trim().toLocaleLowerCase();
+ const byKey=new Map();
+ profiles.forEach(p=>{if(p&&p.name&&p.dose)byKey.set(keyOf(p.name,p.dose),p);});
+ const ordered=[...meds].filter(m=>m&&m.name&&m.dose).sort((a,b)=>new Date(b.takenAt||0)-new Date(a.takenAt||0));
+ for(const m of ordered){const key=keyOf(m.name,m.dose);let p=byKey.get(key);if(!p){p={id:crypto.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2),name:String(m.name).trim(),dose:String(m.dose).trim(),notes:String(m.notes||'').trim(),reminderTime:'',lastReminderDate:''};profiles.push(p);byKey.set(key,p);}else if(!p.notes&&m.notes)p.notes=String(m.notes).trim();}
+ localStorage.setItem(PROFILEKEY,JSON.stringify(profiles));
+ localStorage.setItem(PROFILEMIGRATIONKEY,'done');
+}
 function upsertProfile(name,dose,notes){let p=profiles.find(x=>x.name.toLowerCase()===name.toLowerCase()&&x.dose.toLowerCase()===dose.toLowerCase());if(p){p.notes=notes||p.notes||'';}else{profiles.push({id:crypto.randomUUID?.()||String(Date.now()),name,dose,notes:notes||'',reminderTime:'',lastReminderDate:''});}saveProfiles();}
 function renderProfiles(){const host=$('profileList');host.innerHTML='';if(!profiles.length){host.innerHTML='<p class="empty">No saved medication profiles yet. Tick the save option when logging a medication to add one.</p>';return;}profiles.forEach(p=>{const card=document.createElement('div');card.className='profileitem';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=p.name+' · '+p.dose;const note=document.createElement('p');note.className='muted';note.textContent=p.notes||'No saved directions';info.append(title,note);const actions=document.createElement('div');actions.className='profileactions';const use=document.createElement('button');use.type='button';use.textContent='Use to log dose';use.onclick=()=>{$('mn').value=p.name;$('dose').value=p.dose;$('mnote').value=p.notes||'';$('mdt').value=now();$('medform').scrollIntoView({behavior:'smooth',block:'center'});};const reminder=document.createElement('button');reminder.type='button';reminder.className='secondary';reminder.textContent=p.reminderTime?'Reminder '+p.reminderTime:'Set daily reminder';reminder.onclick=()=>setProfileReminder(p.id);const del=document.createElement('button');del.type='button';del.className='del';del.textContent='Delete profile';del.onclick=()=>{if(confirm('Delete this saved profile? Your medication history will not be deleted.')){profiles=profiles.filter(x=>x.id!==p.id);saveProfiles();}};actions.append(use,reminder,del);card.append(info,actions);host.append(card);});}
 async function setProfileReminder(id){const p=profiles.find(x=>x.id===id);if(!p)return;const time=prompt('Enter one daily reminder time in 24-hour format (HH:MM). Leave blank to turn the reminder off.',p.reminderTime||'');if(time===null)return;if(time.trim()&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time.trim())){alert('Please enter a time like 08:30 or 20:00.');return;}if(!time.trim()){p.reminderTime='';p.lastReminderDate='';saveProfiles();alert('Reminder turned off.');return;}if(!('Notification'in window)||!('serviceWorker'in navigator)){alert('Notifications are not supported by this browser.');return;}if(Notification.permission==='default'){const permission=await Notification.requestPermission();if(permission!=='granted'){alert('Notification permission was not granted.');return;}}if(Notification.permission!=='granted'){alert('Please allow notifications for PressureTrack in your browser settings.');return;}p.reminderTime=time.trim();p.lastReminderDate='';saveProfiles();alert('Daily reminder saved. It can alert while PressureTrack is open; it is not an alarm when the app is closed.');}
@@ -216,9 +227,9 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(!refreshing){refreshing=true;location.reload();}
   });
-  navigator.serviceWorker.register('./sw.js?v=4.6',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=4.7',{updateViaCache:'none'})
     .then(reg=>reg.update())
     .catch(err=>console.warn('PressureTrack update check:',err));
 }
-render();renderMeds();renderProfiles();checkMedicationReminders();setInterval(checkMedicationReminders,30000);
+render();renderMeds();migrateMedicationProfiles();renderProfiles();checkMedicationReminders();setInterval(checkMedicationReminders,30000);
 </script></body></html>
