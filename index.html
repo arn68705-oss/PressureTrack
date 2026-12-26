@@ -21,7 +21,7 @@
 .rangeChart{height:220px}.rangeChart canvas{width:100%;height:100%;display:block;touch-action:pan-y}
 @media(max-width:520px){.rangeChart{height:205px}.legend{gap:8px}}
 </style></head><body>
-<header><h1>◈ PressureTrack <span class="version">V4.3</span></h1><p>Private blood pressure & medication journal · Stored on this device</p></header>
+<header><h1>◈ PressureTrack <span class="version">V4.4</span></h1><p>Private blood pressure & medication journal · Stored on this device</p></header>
 <main>
 <section class="card"><h2>Latest reading</h2><div class="metrics">
 <div class="metric"><span>Systolic</span><strong id="ls">—</strong><span>mmHg</span></div><div class="metric"><span>Diastolic</span><strong id="ld">—</strong><span>mmHg</span></div><div class="metric"><span>Pulse</span><strong id="lp">—</strong><span>bpm</span></div></div><p class="muted" id="when">No readings yet.</p><div id="status" class="status">Add a reading to begin.</div></section>
@@ -187,6 +187,14 @@ $('csv').onclick=()=>{let lines=[['Date/time','Period','Systolic','Diastolic','P
 $('backup').onclick=()=>dl('PressureTrack-backup.json',JSON.stringify({app:'PressureTrack',version:2,readings:bp,medications:meds},null,2),'application/json');
 $('restore').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text()),r=Array.isArray(x)?x:x.readings,m=x.medications||[];if(!Array.isArray(r)||r.some(v=>!v||!Number.isFinite(+v.sys)||!Number.isFinite(+v.dia)||!v.takenAt))throw 0;if(confirm(`Import ${r.length} readings and ${m.length} medication entries? Existing records will be kept.`)){let ids=new Set(bp.map(v=>v.id));r.forEach((v,i)=>{if(!ids.has(v.id))bp.push({...v,id:v.id||'r'+Date.now()+i})});let mids=new Set(meds.map(v=>v.id));m.forEach((v,i)=>{if(v.name&&v.dose&&v.takenAt&&!mids.has(v.id))meds.push({...v,id:v.id||'m'+Date.now()+i})});localStorage.setItem(BPKEY,JSON.stringify(bp));localStorage.setItem(MEDKEY,JSON.stringify(meds));render();renderMeds();alert('Backup imported.')}}catch(err){alert('This does not appear to be a valid PressureTrack backup.')}e.target.value=''};
 addEventListener('resize',()=>drawTrends([...bp].sort((x,y)=>new Date(x.takenAt)-new Date(y.takenAt))));
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!refreshing){refreshing=true;location.reload();}
+  });
+  navigator.serviceWorker.register('./sw.js?v=4.4',{updateViaCache:'none'})
+    .then(reg=>reg.update())
+    .catch(err=>console.warn('PressureTrack update check:',err));
+}
 render();renderMeds();
 </script></body></html>
