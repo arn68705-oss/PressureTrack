@@ -19,9 +19,10 @@
 .rangePanel{margin-top:14px;background:var(--p2);border:1px solid var(--line);border-radius:12px;padding:12px}
 .rangePanel h3{font-size:.92rem;margin:0 0 5px;color:var(--t)}
 .rangeChart{height:220px}.rangeChart canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+ #cropPanel{margin:12px 0;padding:12px;background:var(--p2);border:1px solid var(--line);border-radius:12px}#cropCanvas{display:block;width:100%;max-height:58vh;object-fit:contain;background:#080d16;border-radius:8px;touch-action:none}#cropPanel .actions{margin-top:10px}
 @media(max-width:520px){.rangeChart{height:205px}.legend{gap:8px}}
 </style></head><body>
-<header><h1>◈ PressureTrack <span class="version">V4.4</span></h1><p>Private blood pressure & medication journal · Stored on this device</p></header>
+<header><h1>◈ PressureTrack <span class="version">V4.5</span></h1><p>Private blood pressure & medication journal · Stored on this device</p></header>
 <main>
 <section class="card"><h2>Latest reading</h2><div class="metrics">
 <div class="metric"><span>Systolic</span><strong id="ls">—</strong><span>mmHg</span></div><div class="metric"><span>Diastolic</span><strong id="ld">—</strong><span>mmHg</span></div><div class="metric"><span>Pulse</span><strong id="lp">—</strong><span>bpm</span></div></div><p class="muted" id="when">No readings yet.</p><div id="status" class="status">Add a reading to begin.</div></section>
@@ -48,6 +49,13 @@
 <div class="actions" style="margin:0 0 10px"><button type="button" id="scanCamera">📷 Scan prescription label</button><button type="button" class="secondary" id="scanPhoto">Choose a photo</button><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><input id="photoFile" type="file" accept="image/*" hidden></div>
 <p class="muted">Take a clear photo of the pharmacy label. The OCR engine and English language data are downloaded when first needed; the photograph itself is processed on this device and is never uploaded by PressureTrack. An internet connection is needed for the first scan.</p>
 <div id="scanStatus" class="status" hidden aria-live="polite"></div>
+<div id="cropPanel" hidden>
+<p><strong>Crop the prescription label</strong></p>
+<p class="muted">Drag your finger or mouse across the photo to draw a box around the label text. Keep the medication name and strength inside the box. A tighter, readable crop can help with curved bottles.</p>
+<canvas id="cropCanvas" aria-label="Prescription photo crop selection"></canvas>
+<div class="actions"><button type="button" id="readCrop">Read selected area</button><button type="button" class="secondary" id="resetCrop">Use full photo</button></div>
+<p class="muted">The photo stays on this device. Cropping does not save or upload it.</p>
+</div>
 <div id="scanReview" hidden><label class="wide">Text read from label — original OCR result; check it carefully<textarea id="scanText" rows="5" readonly></textarea></label><p class="muted">Suggested fields are editable. OCR may confuse letters; the medication name is never automatically guessed. The photo is processed in memory and is not saved by PressureTrack.</p></div>
 <form id="medform">
 <label>Medication name<input id="mn" required maxlength="100" placeholder="Medication name"></label><label>Dosage / strength<input id="dose" required maxlength="60" placeholder="e.g. 10 mg"></label>
@@ -140,47 +148,52 @@ $('bpform').onsubmit=e=>{e.preventDefault();let sys=+$('sys').value,dia=+$('dia'
 let ocrWorker=null,ocrScriptPromise=null;
 function scanMessage(message,kind=''){$('scanStatus').hidden=false;$('scanStatus').className='status '+kind;$('scanStatus').textContent=message;}
 function loadOcrLibrary(){if(window.Tesseract)return Promise.resolve();if(ocrScriptPromise)return ocrScriptPromise;ocrScriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@v5.0.0/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Could not load the on-device text reader. Connect to the internet for its first download, then try again.'));document.head.append(script)});return ocrScriptPromise;}
-async function makeLabelImages(file){
- const bitmap=await createImageBitmap(file);
- const scale=Math.min(2.5,2800/Math.max(bitmap.width,bitmap.height));
- const original=document.createElement('canvas');original.width=Math.max(1,Math.round(bitmap.width*scale));original.height=Math.max(1,Math.round(bitmap.height*scale));
- const octx=original.getContext('2d');octx.fillStyle='#fff';octx.fillRect(0,0,original.width,original.height);octx.drawImage(bitmap,0,0,original.width,original.height);
- const enhanced=document.createElement('canvas');enhanced.width=original.width;enhanced.height=original.height;
- const ectx=enhanced.getContext('2d',{willReadFrequently:true});ectx.drawImage(original,0,0);
- const frame=ectx.getImageData(0,0,enhanced.width,enhanced.height),data=frame.data;
- // Mild grayscale only; avoid aggressive thresholding that can erase small label characters.
- for(let i=0;i<data.length;i+=4){const gray=.299*data[i]+.587*data[i+1]+.114*data[i+2];data[i]=data[i+1]=data[i+2]=gray;}
- ectx.putImageData(frame,0,0);bitmap.close?.();return {original,enhanced};
-}
+ async function makeLabelImages(source){
+  const scale=Math.min(2.5,2800/Math.max(source.width,source.height));
+  const original=document.createElement('canvas');original.width=Math.max(1,Math.round(source.width*scale));original.height=Math.max(1,Math.round(source.height*scale));
+  const octx=original.getContext('2d');octx.fillStyle='#fff';octx.fillRect(0,0,original.width,original.height);octx.drawImage(source,0,0,original.width,original.height);
+  const enhanced=document.createElement('canvas');enhanced.width=original.width;enhanced.height=original.height;
+  const ectx=enhanced.getContext('2d',{willReadFrequently:true});ectx.drawImage(original,0,0);
+  const frame=ectx.getImageData(0,0,enhanced.width,enhanced.height),data=frame.data;
+  // Mild grayscale only; preserve fine print on pharmacy labels.
+  for(let i=0;i<data.length;i+=4){const gray=.299*data[i]+.587*data[i+1]+.114*data[i+2];data[i]=data[i+1]=data[i+2]=gray;}
+  ectx.putImageData(frame,0,0);return {original,enhanced};
+ }
+ let cropBitmap=null,cropSource=null,cropRect=null,cropDrag=null;
+ const cropCanvas=$('cropCanvas'),cropCtx=cropCanvas.getContext('2d');
+ function drawCrop(){if(!cropSource)return;cropCtx.clearRect(0,0,cropCanvas.width,cropCanvas.height);cropCtx.drawImage(cropSource,0,0);if(cropRect){const r=cropRect;cropCtx.save();cropCtx.fillStyle='rgba(0,0,0,.48)';cropCtx.fillRect(0,0,cropCanvas.width,cropCanvas.height);cropCtx.clearRect(r.x,r.y,r.w,r.h);cropCtx.drawImage(cropSource,r.x,r.y,r.w,r.h,r.x,r.y,r.w,r.h);cropCtx.strokeStyle='#55c6d8';cropCtx.lineWidth=Math.max(3,cropCanvas.width/500);cropCtx.strokeRect(r.x,r.y,r.w,r.h);cropCtx.restore();}}
+ function pointerPoint(e){const b=cropCanvas.getBoundingClientRect();return {x:Math.max(0,Math.min(cropCanvas.width,(e.clientX-b.left)*cropCanvas.width/b.width)),y:Math.max(0,Math.min(cropCanvas.height,(e.clientY-b.top)*cropCanvas.height/b.height))};}
+ cropCanvas.addEventListener('pointerdown',e=>{if(!cropSource)return;cropCanvas.setPointerCapture(e.pointerId);const p=pointerPoint(e);cropDrag={x:p.x,y:p.y};cropRect={x:p.x,y:p.y,w:1,h:1};drawCrop();});
+ cropCanvas.addEventListener('pointermove',e=>{if(!cropDrag)return;const p=pointerPoint(e);cropRect={x:Math.min(cropDrag.x,p.x),y:Math.min(cropDrag.y,p.y),w:Math.abs(p.x-cropDrag.x),h:Math.abs(p.y-cropDrag.y)};drawCrop();});
+ function endCrop(){cropDrag=null;}cropCanvas.addEventListener('pointerup',endCrop);cropCanvas.addEventListener('pointercancel',endCrop);
+ async function openCrop(file){if(!file)return;if(!file.type.startsWith('image/')){scanMessage('Please choose an image of the prescription label.','warn');return;}if(file.size>12*1024*1024){scanMessage('That photo is larger than 12 MB. Please choose a smaller image.','warn');return;}
+  try{cropBitmap?.close?.();cropBitmap=await createImageBitmap(file);const scale=Math.min(1,2200/Math.max(cropBitmap.width,cropBitmap.height));cropSource=document.createElement('canvas');cropSource.width=Math.max(1,Math.round(cropBitmap.width*scale));cropSource.height=Math.max(1,Math.round(cropBitmap.height*scale));cropSource.getContext('2d').drawImage(cropBitmap,0,0,cropSource.width,cropSource.height);cropCanvas.width=cropSource.width;cropCanvas.height=cropSource.height;cropRect=null;drawCrop();$('cropPanel').hidden=false;$('scanReview').hidden=true;scanMessage('Photo ready. Draw a box around the prescription label, then choose Read selected area.');$('cropPanel').scrollIntoView({behavior:'smooth',block:'nearest'});}
+  catch(err){scanMessage('The photo could not be opened. Please try another image.','warn');console.error(err);}}
+ $('resetCrop').onclick=()=>{cropRect=null;drawCrop();scanMessage('Full photo selected. You can read the full image or draw a tighter crop.');};
 async function getOcrWorker(){if(!ocrWorker){ocrWorker=await Tesseract.createWorker('eng',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@v5.0.0/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.0.0',langPath:'https://tessdata.projectnaptha.com/4.0.0',logger:m=>{if(m.status==='recognizing text')scanMessage('Reading label… '+Math.round((m.progress||0)*100)+'%');else if(m.status==='loading language traineddata')scanMessage('Downloading English text data…');}});}return ocrWorker;}
 function textQuality(value){const chars=value.replace(/\s/g,'');if(!chars.length)return 0;const letters=(value.match(/[A-Za-z]/g)||[]).length;const digits=(value.match(/[0-9]/g)||[]).length;const noise=(value.match(/[^A-Za-z0-9\s.,:;()/%#+'-]/g)||[]).length;return Math.max(0,Math.min(1,(letters+digits)/chars.length-noise/chars.length*.7));}
 function cleanSuggestion(value,max){return value.replace(/[|\\*_~`^<>={}\[\]$@]/g,' ').replace(/[^A-Za-z0-9.,:;()/%+' -]/g,' ').replace(/\s{2,}/g,' ').trim().slice(0,max);}
-async function scanLabel(file){if(!file)return;if(!file.type.startsWith('image/')){scanMessage('Please choose an image of the prescription label.','warn');return;}if(file.size>12*1024*1024){scanMessage('That photo is larger than 12 MB. Please choose a smaller image.','warn');return;}
- $('scanReview').hidden=true;scanMessage('Preparing the on-device text reader…');
- try{
- await loadOcrLibrary();const worker=await getOcrWorker();scanMessage('Preparing photo variations…');const images=await makeLabelImages(file);const candidates=[];
- const passes=[['Original · full text','original','6'],['Original · sparse text','original','11'],['Original · single line','original','7'],['Grayscale · full text','enhanced','6'],['Grayscale · sparse text','enhanced','11']];
- for(const [label,imageKey,mode] of passes){
-   await worker.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:'1'});
-   scanMessage('Recognition pass '+(candidates.length+1)+' of '+passes.length+'…');
-   const result=await worker.recognize(images[imageKey]);const text=(result.data.text||'').trim();
-   if(text){const confidence=Number(result.data.confidence)||0;const quality=textQuality(text);candidates.push({text,confidence,quality,label,score:confidence*.65+quality*35});}
- }
- if(!candidates.length){scanMessage('I could not read text from that photo. You can enter the medication details manually.','warn');return;}
- candidates.sort((a,b)=>b.score-a.score);const best=candidates[0],raw=best.text;
- $('scanText').value=raw;$('scanReview').hidden=false;
- const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const doseMatch=raw.match(/\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|mL|%|units?)\b/i);
- // Only prefill a medication name when a dose-adjacent line is predominantly readable text.
- const likelyName=doseMatch?lines.find(x=>{const cleaned=cleanSuggestion(x,100);return cleaned.length>=3&&textQuality(cleaned)>=.82&&/[A-Za-z]{3}/.test(cleaned)&&cleaned.toLowerCase().includes(doseMatch[0].toLowerCase())&&!/(take|tablet|capsule|daily|twice|once|pharmacy|prescriber|rx\s*#|refill|date|qty|quantity)/i.test(cleaned)}):null;
- if(likelyName&&!$('mn').value.trim())$('mn').value=cleanSuggestion(likelyName.replace(doseMatch[0],''),100);
- if(doseMatch&&!$('dose').value.trim())$('dose').value=doseMatch[0].replace(/\s+/g,' ').slice(0,60);
- const directions=lines.find(x=>{const cleaned=cleanSuggestion(x,160);return textQuality(cleaned)>=.78&&/\b(take|tablet|capsule|once|twice|daily|every|by mouth|at bedtime|with food)\b/i.test(cleaned)});
- if(directions&&!$('mnote').value.trim())$('mnote').value=cleanSuggestion(directions,160);
- scanMessage('Best result: '+best.label+' · '+Math.round(best.confidence)+'% OCR confidence. The app has not guessed or corrected the medication name. Verify every field against the bottle; type the name manually if any letters are uncertain.','warn');
- }catch(err){console.error('PressureTrack OCR error:',err);scanMessage(err.message||'The label could not be read. Please try again with an internet connection.','warn');}}
-$('scanCamera').onclick=()=>$('cameraFile').click();$('scanPhoto').onclick=()=>$('photoFile').click();
-$('cameraFile').onchange=e=>{scanLabel(e.target.files[0]);e.target.value=''};$('photoFile').onchange=e=>{scanLabel(e.target.files[0]);e.target.value=''};
+ async function scanLabel(){if(!cropSource)return;
+  $('scanReview').hidden=true;$('cropPanel').hidden=true;scanMessage('Preparing the on-device text reader…');
+  try{
+   await loadOcrLibrary();const worker=await getOcrWorker();scanMessage('Preparing original and cropped photo variations…');
+   const fullImages=await makeLabelImages(cropSource);let selected=cropSource;
+   if(cropRect&&cropRect.w>=24&&cropRect.h>=24){selected=document.createElement('canvas');selected.width=Math.round(cropRect.w);selected.height=Math.round(cropRect.h);selected.getContext('2d').drawImage(cropSource,cropRect.x,cropRect.y,cropRect.w,cropRect.h,0,0,selected.width,selected.height);}
+   const cropImages=await makeLabelImages(selected);const candidates=[];
+   const passes=[['Full photo · original','fullOriginal','6'],['Label crop · original','cropOriginal','6'],['Label crop · sparse text','cropOriginal','11'],['Label crop · single line','cropOriginal','7'],['Label crop · grayscale','cropEnhanced','6'],['Full photo · sparse text','fullOriginal','11'],['Full photo · grayscale','fullEnhanced','6']];
+   const images={fullOriginal:fullImages.original,fullEnhanced:fullImages.enhanced,cropOriginal:cropImages.original,cropEnhanced:cropImages.enhanced};
+   for(const [label,imageKey,mode] of passes){await worker.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:'1'});scanMessage('Recognition pass '+(candidates.length+1)+' of '+passes.length+'…');const result=await worker.recognize(images[imageKey]);const text=(result.data.text||'').trim();if(text){const confidence=Number(result.data.confidence)||0;const quality=textQuality(text);candidates.push({text,confidence,quality,label,score:confidence*.65+quality*35});}}
+   if(!candidates.length){scanMessage('I could not read text from that photo. You can enter the medication details manually.','warn');return;}
+   candidates.sort((a,b)=>b.score-a.score);const best=candidates[0],raw=best.text;$('scanText').value=raw;$('scanReview').hidden=false;
+   const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const doseMatch=raw.match(/\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|mL|%|units?)\b/i);
+   // Only prefill a medication name when a dose-adjacent line is predominantly readable text.
+   const likelyName=doseMatch?lines.find(x=>{const cleaned=cleanSuggestion(x,100);return cleaned.length>=3&&textQuality(cleaned)>=.82&&/[A-Za-z]{3}/.test(cleaned)&&cleaned.toLowerCase().includes(doseMatch[0].toLowerCase())&&!/(take|tablet|capsule|daily|twice|once|pharmacy|prescriber|rx\s*#|refill|date|qty|quantity)/i.test(cleaned)}):null;
+   if(likelyName&&!$('mn').value.trim())$('mn').value=cleanSuggestion(likelyName.replace(doseMatch[0],''),100);if(doseMatch&&!$('dose').value.trim())$('dose').value=doseMatch[0].replace(/\s+/g,' ').slice(0,60);
+   const directions=lines.find(x=>{const cleaned=cleanSuggestion(x,160);return textQuality(cleaned)>=.78&&/\b(take|tablet|capsule|once|twice|daily|every|by mouth|at bedtime|with food)\b/i.test(cleaned)});if(directions&&!$('mnote').value.trim())$('mnote').value=cleanSuggestion(directions,160);
+   scanMessage('Best result: '+best.label+' · '+Math.round(best.confidence)+'% OCR confidence. Check every field against the bottle; the medication name is not guessed or auto-corrected.','warn');$('scanReview').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }catch(err){console.error('PressureTrack OCR error:',err);scanMessage(err.message||'The label could not be read. Please try again with an internet connection.','warn');}}
+ $('readCrop').onclick=scanLabel;$('scanCamera').onclick=()=>$('cameraFile').click();$('scanPhoto').onclick=()=>$('photoFile').click();
+ $('cameraFile').onchange=e=>{openCrop(e.target.files[0]);e.target.value=''};$('photoFile').onchange=e=>{openCrop(e.target.files[0]);e.target.value=''};
 $('medform').onsubmit=e=>{e.preventDefault();meds.push({id:crypto.randomUUID?.()||String(Date.now()),name:$('mn').value.trim(),dose:$('dose').value.trim(),takenAt:$('mdt').value,notes:$('mnote').value.trim()});localStorage.setItem(MEDKEY,JSON.stringify(meds));e.target.reset();$('mdt').value=now();renderMeds()};
 function dl(n,s,t){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([s],{type:t}));a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $('csv').onclick=()=>{let lines=[['Date/time','Period','Systolic','Diastolic','Pulse','Notes'],...bp.map(r=>[r.takenAt,r.period||'Other',r.sys,r.dia,r.pulse??'',r.notes||''])];dl('PressureTrack-readings.csv',lines.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\\r\\n'),'text/csv')};
@@ -192,7 +205,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(!refreshing){refreshing=true;location.reload();}
   });
-  navigator.serviceWorker.register('./sw.js?v=4.4',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=4.5',{updateViaCache:'none'})
     .then(reg=>reg.update())
     .catch(err=>console.warn('PressureTrack update check:',err));
 }
