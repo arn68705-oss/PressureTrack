@@ -1,12 +1,12 @@
-\# PressureTrack
+# PressureTrack
 
 
 
-\### My Health. My History. My Control.
+### My Health. My History. My Control.
 
 
 
-\*\*A free, private blood pressure and medication journal for Android.\*\*
+**A free, private blood pressure and medication journal for Android.**
 
 
 
@@ -18,93 +18,93 @@ Your health information belongs to you.
 
 
 
-\[\*\*⬇️ Download PressureTrack 1.0.0\*\*](https://github.com/arn68705-oss/PressureTrack/releases/latest)
+[**â¬‡ï¸ Download PressureTrack 1.0.0**](https://github.com/arn68705-oss/PressureTrack/releases/latest)
 
 
 
-\---
+---
 
 
 
-\## See PressureTrack in Action
+## See PressureTrack in Action
 
 
 
-\### Your Blood Pressure at a Glance
+### Your Blood Pressure at a Glance
 
 
 
-!\[PressureTrack Main Screen](screenshots/main-screen.png)
+![PressureTrack Main Screen](screenshots/main-screen.png)
 
 
 
-\### Track Your Trends
+### Track Your Trends
 
 
 
-!\[Blood Pressure Trend Chart](screenshots/trend-chart.png)
+![Blood Pressure Trend Chart](screenshots/trend-chart.png)
 
 
 
-\### Record Your Readings
+### Record Your Readings
 
 
 
-!\[Blood Pressure Entry](screenshots/bp-entry.png)
+![Blood Pressure Entry](screenshots/bp-entry.png)
 
 
 
-\### Manage Your Medications
+### Manage Your Medications
 
 
 
-!\[Medication Log](screenshots/medication-log.png)
+![Medication Log](screenshots/medication-log.png)
 
 
 
-\### Never Miss a Reminder
+### Never Miss a Reminder
 
 
 
-!\[Daily Medication Reminder](screenshots/daily-reminder.png)
+![Daily Medication Reminder](screenshots/daily-reminder.png)
 
 
 
-\### Prepare for Doctor Visits
+### Prepare for Doctor Visits
 
 
 
-!\[Printable Doctor Report](screenshots/doctor-report.png)
+![Printable Doctor Report](screenshots/doctor-report.png)
 
 
 
-\---
+---
 
 
 
-\## Features
+## Features
 
 
 
-\- \*\*Blood Pressure Tracking\*\* – Record and review your readings.
+- **Blood Pressure Tracking** â€“ Record and review your readings.
 
-\- \*\*Trend Charts\*\* – Visualize your blood pressure history.
+- **Trend Charts** â€“ Visualize your blood pressure history.
 
-\- \*\*Morning and Evening Averages\*\* – Review patterns over time.
+- **Morning and Evening Averages** â€“ Review patterns over time.
 
-\- \*\*Medication Management\*\* – Maintain medication profiles and history.
+- **Medication Management** â€“ Maintain medication profiles and history.
 
-\- \*\*Medication Reminders\*\* – Receive scheduled reminders.
+- **Medication Reminders** â€“ Receive scheduled reminders.
 
-\- \*\*Data Backup and Restore\*\* – Keep a portable backup of your records.
+- **Data Backup and Restore** â€“ Keep a portable backup of your records.
 
-\- \*\*CSV Export\*\* – Export your readings.
+- **CSV Export** â€“ Export your readings.
 
-\- \*\*Doctor Reports\*\* – Generate printable PDF reports.
+- **Doctor Reports** â€“ Generate printable PDF reports.
 
 
 
-\## Privacy Comes First
+## Privacy Comes First
 
 
 
@@ -112,33 +112,33 @@ PressureTrack was designed with privacy in mind.
 
 
 
-\- Health information is stored locally on your device.
+- Health information is stored locally on your device.
 
-\- No account is required.
+- No account is required.
 
-\- No advertising.
+- No advertising.
 
-\- No subscriptions.
+- No subscriptions.
 
-\- No paywalls.
+- No paywalls.
 
-\- You control your backups and exported information.
-
-
-
-\## Installation
+- You control your backups and exported information.
 
 
 
-1\. Visit the \[PressureTrack Releases page](https://github.com/arn68705-oss/PressureTrack/releases/latest).
+## Installation
 
-2\. Download `app-release.apk`.
 
-3\. Open the downloaded APK on your Android device.
 
-4\. Follow Android's installation prompts. You may need to authorize installation from your browser or file manager.
+1. Visit the [PressureTrack Releases page](https://github.com/arn68705-oss/PressureTrack/releases/latest).
 
-5\. Open PressureTrack and start recording your readings.
+2. Download `app-release.apk`.
+
+3. Open the downloaded APK on your Android device.
+
+4. Follow Android's installation prompts. You may need to authorize installation from your browser or file manager.
+
+5. Open PressureTrack and start recording your readings.
 
 
 
@@ -146,7 +146,7 @@ Android may display security warnings when installing applications outside Googl
 
 
 
-\## Important Medical Disclaimer
+## Important Medical Disclaimer
 
 
 
@@ -154,7 +154,7 @@ PressureTrack is a personal health tracking and record-keeping tool. It does not
 
 
 
-\## The Story Behind PressureTrack
+## The Story Behind PressureTrack
 
 
 
@@ -178,7 +178,7 @@ If it helps even one person take a more active role in managing their health, it
 
 
 
-\## Feedback and Suggestions
+## Feedback and Suggestions
 
 
 
@@ -186,17 +186,20 @@ Have an idea for improving PressureTrack? Found something that isn't working?
 
 
 
-Please visit the \[GitHub Issues page](https://github.com/arn68705-oss/PressureTrack/issues) to share feedback or report a problem.
+Please visit the [GitHub Issues page](https://github.com/arn68705-oss/PressureTrack/issues) to share feedback or report a problem.
 
 
 
-\---
+---
 
 
 
-\*\*PressureTrack — My Health. My History. My Control.\*\*
+**PressureTrack â€” My Health. My History. My Control.**
 
 
 
 A free project built to help put personal health information back in the hands of the people it belongs to.
+
+
+
 
